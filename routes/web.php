@@ -14,11 +14,35 @@ Route::get('/', function () {
     ]);
 });
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+// Shared Authenticated Routes
+Route::middleware(['auth', 'verified'])->group(function () {
 
-Route::middleware('auth')->group(function () {
+    // Dynamic Role-Based Landing Switcher
+    Route::get('/dashboard', function () {
+        $user = auth()->user();
+
+        if ($user->hasRole('recruiter', 'admin')) {
+            return redirect()->route('hr.dashboard');
+        }
+
+        return redirect()->route('applicant.dashboard');
+    })->name('dashboard');
+
+    // --- APPLICANT PORTAL WORKSPACE ---
+    Route::middleware(['can:applicant-workspace'])->prefix('applicant')->name('applicant.')->group(function () {
+        Route::get('/dashboard', function () {
+            return Inertia::render('Applicant/Dashboard');
+        })->name('dashboard');
+    });
+
+    // --- HR / RECRUITER WORKSPACE ---
+    Route::middleware(['can:recruiter-workspace'])->prefix('hr')->name('hr.')->group(function () {
+        Route::get('/dashboard', function () {
+            return Inertia::render('HR/Dashboard');
+        })->name('dashboard');
+    });
+
+    // Profile Settings Routes
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

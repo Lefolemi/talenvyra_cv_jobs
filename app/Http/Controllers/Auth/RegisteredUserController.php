@@ -43,6 +43,9 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
+        // Assign default applicant role via custom RBAC trait
+        $user->assignRole('applicant');
+
         event(new Registered($user));
 
         Auth::login($user);
