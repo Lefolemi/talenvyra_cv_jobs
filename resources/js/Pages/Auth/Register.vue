@@ -21,13 +21,13 @@ const submit = () => {
 <template>
     <Head title="Create Account - TALENVYRA" />
 
-    <div class="min-h-screen bg-slate-50 text-slate-800 font-sans antialiased flex flex-col justify-between">
+    <div class="min-h-screen bg-brand-light text-slate-800 font-sans antialiased flex flex-col justify-between selection:bg-brand-secondary selection:text-brand-primary">
         <!-- Header / Navigation -->
-        <header class="bg-[#0b2545] text-white shadow-md">
+        <header class="bg-brand-primary text-white shadow-md">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
                 <Link href="/" class="flex items-center gap-3 group">
                     <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-white/20 transition">
-                        <svg class="w-6 h-6 text-[#86efac]" fill="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-6 h-6 text-brand-secondary" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-5l-4 2.25v-2.5l4-2.25V4.5l5 3v9l-5 2.25z"/>
                         </svg>
                     </div>
@@ -52,7 +52,7 @@ const submit = () => {
                 
                 <!-- Card Title & Subtitle -->
                 <div class="mb-8 text-center sm:text-left">
-                    <h1 class="text-2xl sm:text-3xl font-black text-[#0b2545] tracking-tight">
+                    <h1 class="text-2xl sm:text-3xl font-black text-brand-primary tracking-tight">
                         Create Account
                     </h1>
                     <p class="text-sm text-slate-500 mt-1">
@@ -68,7 +68,7 @@ const submit = () => {
                         <TextInput
                             id="name"
                             type="text"
-                            class="mt-1.5 block w-full rounded-xl border-slate-300 focus:border-[#0b2545] focus:ring-[#0b2545] shadow-sm text-sm py-2.5"
+                            class="mt-1.5 block w-full rounded-xl border-slate-300 focus:border-brand-primary focus:ring-brand-primary shadow-sm text-sm py-2.5"
                             v-model="form.name"
                             required
                             autofocus
@@ -86,7 +86,7 @@ const submit = () => {
                         <TextInput
                             id="email"
                             type="email"
-                            class="mt-1.5 block w-full rounded-xl border-slate-300 focus:border-[#0b2545] focus:ring-[#0b2545] shadow-sm text-sm py-2.5"
+                            class="mt-1.5 block w-full rounded-xl border-slate-300 focus:border-brand-primary focus:ring-brand-primary shadow-sm text-sm py-2.5"
                             v-model="form.email"
                             required
                             autocomplete="username"
@@ -103,7 +103,7 @@ const submit = () => {
                         <TextInput
                             id="password"
                             type="password"
-                            class="mt-1.5 block w-full rounded-xl border-slate-300 focus:border-[#0b2545] focus:ring-[#0b2545] shadow-sm text-sm py-2.5"
+                            class="mt-1.5 block w-full rounded-xl border-slate-300 focus:border-brand-primary focus:ring-brand-primary shadow-sm text-sm py-2.5"
                             v-model="form.password"
                             required
                             autocomplete="new-password"
@@ -120,7 +120,7 @@ const submit = () => {
                         <TextInput
                             id="password_confirmation"
                             type="password"
-                            class="mt-1.5 block w-full rounded-xl border-slate-300 focus:border-[#0b2545] focus:ring-[#0b2545] shadow-sm text-sm py-2.5"
+                            class="mt-1.5 block w-full rounded-xl border-slate-300 focus:border-brand-primary focus:ring-brand-primary shadow-sm text-sm py-2.5"
                             v-model="form.password_confirmation"
                             required
                             autocomplete="new-password"
@@ -134,11 +134,11 @@ const submit = () => {
                     <div class="pt-3 space-y-4">
                         <button
                             type="submit"
-                            class="w-full py-3 px-6 rounded-full bg-[#86efac] text-[#0b2545] font-bold text-sm hover:bg-[#6ee7b7] active:scale-[0.99] transition shadow-sm disabled:opacity-50 flex items-center justify-center gap-2"
+                            class="w-full py-3 px-6 rounded-full bg-brand-secondary text-brand-primary font-bold text-sm hover:brightness-105 active:scale-[0.99] transition shadow-sm disabled:opacity-50 flex items-center justify-center gap-2"
                             :class="{ 'opacity-25': form.processing }"
                             :disabled="form.processing"
                         >
-                            <svg v-if="form.processing" class="animate-spin h-4 w-4 text-[#0b2545]" fill="none" viewBox="0 0 24 24">
+                            <svg v-if="form.processing" class="animate-spin h-4 w-4 text-brand-primary" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                             </svg>
@@ -148,7 +148,7 @@ const submit = () => {
                         <div class="text-center">
                             <Link
                                 :href="route('login')"
-                                class="text-xs font-medium text-slate-500 hover:text-[#0b2545] transition"
+                                class="text-xs font-medium text-slate-500 hover:text-brand-primary transition"
                             >
                                 Already registered? Sign in instead
                             </Link>
@@ -159,7 +159,7 @@ const submit = () => {
         </main>
 
         <!-- Footer -->
-        <footer class="border-t border-slate-200 bg-slate-50 py-6">
+        <footer class="border-t border-slate-200 bg-brand-light py-6">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4">
                 <p>TALENVYRA recruitment platform</p>
                 <div class="flex items-center gap-6">
