@@ -11,7 +11,7 @@ class JobListing extends Model
 {
     use HasFactory;
 
-    protected $table = 'jobs';
+    protected $table = 'job_listings';
 
     protected $fillable = [
         'user_id',
@@ -30,6 +30,6 @@ class JobListing extends Model
 
     public function applications(): HasMany
     {
-        return $this->hasMany(JobApplication::class, 'job_id');
+        return $this->hasMany(JobApplication::class, 'job_listing_id');
     }
 }

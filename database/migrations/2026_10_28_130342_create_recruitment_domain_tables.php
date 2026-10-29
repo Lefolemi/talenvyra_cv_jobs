@@ -11,8 +11,8 @@ return new class extends Migration {
         // 1. Enable pgvector extension on PostgreSQL
         DB::statement('CREATE EXTENSION IF NOT EXISTS vector');
 
-        // 2. Jobs Table (Created by HR / Recruiters)
-        Schema::create('jobs', function (Blueprint $table) {
+        // 2. Job Listings Table (Created by HR / Recruiters)
+        Schema::create('job_listings', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete(); // HR manager who posted
             $table->string('title');
@@ -27,7 +27,7 @@ return new class extends Migration {
         // 3. Job Applications Table (Submitted by Applicants)
         Schema::create('job_applications', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('job_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('job_listing_id')->constrained('job_listings')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete(); // Candidate
             $table->string('resume_path'); // Path to stored PDF
             $table->string('status')->default('submitted'); // submitted, screening, shortlisted, rejected
@@ -53,6 +53,6 @@ return new class extends Migration {
     {
         Schema::dropIfExists('parsed_cvs');
         Schema::dropIfExists('job_applications');
-        Schema::dropIfExists('jobs');
+        Schema::dropIfExists('job_listings');
     }
 };

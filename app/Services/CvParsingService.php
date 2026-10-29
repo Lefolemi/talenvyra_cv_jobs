@@ -24,17 +24,21 @@ class CvParsingService
         $rawText = $this->extractTextFromPdf($filePath);
 
         // 2. Mock structured extraction (Skills, Experience, Education)
-        $parsedJson = $this->extractStructuredData($rawText);
+        $extractedData = $this->extractStructuredData($rawText);
 
         // 3. Generate 384-dimensional vector embedding for pgvector
-        $embedding = $this->generateVectorEmbedding($rawText);
+        $embeddingArray = $this->generateVectorEmbedding($rawText);
 
-        // 4. Save to database
+        // 4. Format array as pgvector string string representation "[0.0123,0.0123,...]"
+        $vectorString = '[' . implode(',', $embeddingArray) . ']';
+
+        // 5. Save to database
         return ParsedCv::create([
-            'application_id' => $application->id,
-            'raw_text' => $rawText,
-            'parsed_json' => $parsedJson,
-            'embedding' => json_encode($embedding), // Stored as array/json formatted for vector
+            'job_application_id' => $application->id,
+            'raw_text'           => $rawText,
+            'extracted_data'     => $extractedData,
+            'parsing_status'     => 'completed',
+            'embedding'          => $vectorString,
         ]);
     }
 
@@ -47,9 +51,9 @@ class CvParsingService
     private function extractStructuredData(string $text): array
     {
         return [
-            'skills' => ['PHP', 'Laravel', 'Vue.js', 'PostgreSQL'],
+            'skills'           => ['PHP', 'Laravel', 'Vue.js', 'PostgreSQL'],
             'experience_years' => 3,
-            'parsed_at' => now()->toDateTimeString(),
+            'parsed_at'        => now()->toDateTimeString(),
         ];
     }
 

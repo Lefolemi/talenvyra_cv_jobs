@@ -13,19 +13,19 @@ class ParsedCv extends Model
     protected $table = 'parsed_cvs';
 
     protected $fillable = [
-        'application_id',
+        'job_application_id',
         'raw_text',
-        'parsed_json',
+        'extracted_data',
+        'parsing_status',
         'embedding',
     ];
 
     protected $casts = [
-        'parsed_json' => 'array',
-        'embedding' => 'array',
+        'extracted_data' => 'array', // Do NOT cast 'embedding' to 'array'
     ];
 
     public function application(): BelongsTo
     {
-        return $this->belongsTo(JobApplication::class, 'application_id');
+        return $this->belongsTo(JobApplication::class, 'job_application_id');
     }
 }
