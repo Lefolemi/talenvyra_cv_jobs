@@ -1,3 +1,4 @@
+# Default Laravel Ignores
 *.log
 .DS_Store
 .env
@@ -22,3 +23,24 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Uploads & Storage Security (Do NOT commit real applicant CVs or temp files)
+/storage/app/public/*
+!/storage/app/public/.gitignore
+/storage/app/cvs/*
+!/storage/app/cvs/.gitignore
+
+# Local Database Files
+/database/*.sqlite
+/database/*.sqlite-journal
+
+# Docker Data Directories (Prevent committing container volumes if created locally)
+/postgres_data/
+.docker/
+
+# Front-end Build Artifacts
+/public/js/*
+/public/css/*
+/public/mix-manifest.json
+npm-debug.log
+yarn-error.log
