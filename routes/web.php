@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Applicant\ApplicationController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -28,11 +29,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return redirect()->route('applicant.dashboard');
     })->name('dashboard');
 
+    // Job Application Submission Route
+    Route::post('/jobs/{job}/apply', [ApplicationController::class, 'store'])->name('applications.store');
+
     // --- APPLICANT PORTAL WORKSPACE ---
     Route::middleware(['can:applicant-workspace'])->prefix('applicant')->name('applicant.')->group(function () {
-        Route::get('/dashboard', function () {
-            return Inertia::render('Applicant/Dashboard');
-        })->name('dashboard');
+        Route::get('/dashboard', [ApplicationController::class, 'index'])->name('dashboard');
     });
 
     // --- HR / RECRUITER WORKSPACE ---
