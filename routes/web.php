@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Applicant\ApplicationController;
+use App\Http\Controllers\Applicant\DashboardController as ApplicantDashboardController;
 use App\Http\Controllers\HR\JobController;
 use App\Models\JobListing;
 use Illuminate\Foundation\Application;
@@ -40,23 +41,34 @@ Route::middleware(['auth', 'verified'])->group(function () {
             return redirect()->route('hr.dashboard');
         }
 
-        return redirect()->route('applicant.dashboard');
+        return redirect()->route('applicant.jobs');
     })->name('dashboard');
 
-    // Job Application Submission Route
+    // Job Application Submission Route (Legacy Alias)
     Route::post('/jobs/{job}/apply', [ApplicationController::class, 'store'])
         ->name('applications.store');
 
     // --- APPLICANT PORTAL WORKSPACE ---
     Route::middleware(['can:applicant-workspace'])->prefix('applicant')->name('applicant.')->group(function () {
-        Route::get('/dashboard', [ApplicationController::class, 'index'])
+        Route::get('/dashboard', [ApplicantDashboardController::class, 'index'])
             ->name('dashboard');
+        Route::get('/jobs', [ApplicantDashboardController::class, 'index'])
+            ->name('jobs');
+        Route::get('/applications', [ApplicantDashboardController::class, 'applications'])
+            ->name('applications');
+        Route::post('/jobs/{job}/apply', [ApplicationController::class, 'store'])
+            ->name('jobs.apply');
     });
 
     // --- HR / RECRUITER WORKSPACE ---
     Route::middleware(['can:recruiter-workspace'])->prefix('hr')->name('hr.')->group(function () {
-        Route::get('/dashboard', [JobController::class, 'index'])
+        Route::get('/dashboard', [JobController::class, 'dashboard'])
             ->name('dashboard');
+        Route::get('/screening', [JobController::class, 'screening'])
+            ->name('screening');
+        Route::get('/talent-pool', [JobController::class, 'talentPool'])
+            ->name('talent-pool');
+
         Route::post('/jobs', [JobController::class, 'store'])
             ->name('jobs.store');
         Route::post('/jobs/{job}/upload-cvs', [JobController::class, 'uploadCvs'])

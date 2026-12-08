@@ -11,8 +11,15 @@ const showingNavigationDropdown = ref(false);
 
 const user = computed(() => page.props.auth?.user);
 const isHr = computed(() => {
-    const roles = page.props.auth?.roles || user.value?.roles?.map((r) => r.slug || r.name) || [user.value?.role];
-    return roles.some((r) => ['recruiter', 'hr', 'admin'].includes(String(r).toLowerCase()));
+    if (route().current('hr.*')) return true;
+
+    const rawRoles = [
+        ...(Array.isArray(page.props.auth?.roles) ? page.props.auth.roles : []),
+        ...(Array.isArray(user.value?.roles) ? user.value.roles.map((r) => r?.slug || r?.name || r) : []),
+        user.value?.role,
+    ].filter(Boolean);
+
+    return rawRoles.some((r) => ['recruiter', 'hr', 'admin'].includes(String(r).toLowerCase()));
 });
 
 const homeRoute = computed(() => {
@@ -28,7 +35,7 @@ const homeRoute = computed(() => {
         <nav class="sticky top-0 z-30 bg-brand-primary text-white shadow-md">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="flex h-20 items-center justify-between">
-                    <!-- Official TALENVYRA Logo & Role Tag -->
+                    <!-- Brand & Navigation -->
                     <div class="flex items-center gap-3">
                         <Link :href="homeRoute" class="flex items-center gap-3">
                             <div class="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 p-1.5">
@@ -37,20 +44,47 @@ const homeRoute = computed(() => {
                             <span class="text-2xl font-black tracking-wider text-white">TALENVYRA</span>
                         </Link>
 
-                        <span class="ml-1 hidden rounded-full bg-white/10 px-3 py-0.5 text-xs font-semibold text-slate-200 sm:inline-block">
-                            {{ isHr ? 'HR AI Screening' : 'Applicant Portal' }}
-                        </span>
-
-                        <!-- Desktop Navigation Links -->
-                        <div class="hidden sm:ms-8 sm:flex sm:items-center sm:space-x-2">
+                        <!-- HR Navigation Links -->
+                        <div v-if="isHr" class="hidden sm:ms-8 sm:flex sm:items-center sm:space-x-2">
                             <Link
-                                :href="homeRoute"
-                                :class="route().current('hr.dashboard') || route().current('applicant.dashboard') || route().current('dashboard')
+                                :href="route('hr.dashboard')"
+                                :class="route().current('hr.dashboard')
                                     ? 'bg-white/15 text-white'
                                     : 'text-slate-300 hover:bg-white/10 hover:text-white'"
                                 class="rounded-full px-4 py-2 text-xs font-bold transition"
                             >
-                                {{ isHr ? 'Recruitment Workspace' : 'Career Portal' }}
+                                Dashboard
+                            </Link>
+                            <Link
+                                :href="route('hr.screening')"
+                                :class="route().current('hr.screening')
+                                    ? 'bg-white/15 text-white'
+                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'"
+                                class="rounded-full px-4 py-2 text-xs font-bold transition"
+                            >
+                                AI CV Screening
+                            </Link>
+                            <Link
+                                :href="route('hr.talent-pool')"
+                                :class="route().current('hr.talent-pool')
+                                    ? 'bg-white/15 text-white'
+                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'"
+                                class="rounded-full px-4 py-2 text-xs font-bold transition"
+                            >
+                                Talent Pool
+                            </Link>
+                        </div>
+
+                        <!-- Applicant Navigation Links -->
+                        <div v-else class="hidden sm:ms-8 sm:flex sm:items-center sm:space-x-2">
+                            <Link
+                                :href="homeRoute"
+                                :class="route().current('applicant.dashboard') || route().current('dashboard')
+                                    ? 'bg-white/15 text-white'
+                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'"
+                                class="rounded-full px-4 py-2 text-xs font-bold transition"
+                            >
+                                Career Portal
                             </Link>
                         </div>
                     </div>
@@ -114,12 +148,20 @@ const homeRoute = computed(() => {
 
             <!-- Mobile Responsive Menu -->
             <div :class="{ block: showingNavigationDropdown, hidden: !showingNavigationDropdown }" class="border-t border-white/10 bg-brand-primary sm:hidden">
-                <div class="space-y-1 px-4 pb-3 pt-2">
-                    <Link
-                        :href="homeRoute"
-                        class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10"
-                    >
-                        {{ isHr ? 'Recruitment Workspace' : 'Career Portal' }}
+                <div v-if="isHr" class="space-y-1 px-4 pb-3 pt-2">
+                    <Link :href="route('hr.dashboard')" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
+                        Dashboard
+                    </Link>
+                    <Link :href="route('hr.screening')" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
+                        AI CV Screening
+                    </Link>
+                    <Link :href="route('hr.talent-pool')" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
+                        Talent Pool
+                    </Link>
+                </div>
+                <div v-else class="space-y-1 px-4 pb-3 pt-2">
+                    <Link :href="homeRoute" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
+                        Career Portal
                     </Link>
                 </div>
 
@@ -128,7 +170,6 @@ const homeRoute = computed(() => {
                         <div class="text-sm font-bold text-white">{{ user?.name }}</div>
                         <div class="text-xs text-slate-300">{{ user?.email }}</div>
                     </div>
-
                     <div class="mt-3 space-y-1 px-2">
                         <ResponsiveNavLink :href="route('profile.edit')" class="!text-slate-200 hover:!bg-white/10">
                             Profile Settings

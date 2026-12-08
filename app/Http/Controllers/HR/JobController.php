@@ -20,7 +20,102 @@ use Inertia\Inertia;
 
 class JobController extends Controller
 {
-    public function index(Request $request)
+    /**
+     * Executive Statistics & Pipeline Overview Page (HR/Dashboard)
+     */
+    public function dashboard()
+    {
+        $totalOpenRoles   = JobListing::where('status', 'published')->count();
+        $rolesThisWeek    = JobListing::where('status', 'published')->where('created_at', '>=', now()->subWeek())->count();
+        $totalApplicants  = JobApplication::count();
+        $applicantsToday  = JobApplication::whereDate('created_at', today())->count();
+        $pendingScreening = JobApplication::whereHas('parsedCv', fn ($q) => $q->where('parsing_status', 'pending'))
+            ->orWhereDoesntHave('parsedCv')
+            ->count();
+        $highFitCount     = JobApplication::where('match_score', '>=', 70)->count();
+
+        $pipeline = [
+            'applied'   => $totalApplicants,
+            'screening' => JobApplication::where('status', ApplicationStatus::SCREENING->value)->count(),
+            'interview' => JobApplication::where('status', ApplicationStatus::INTERVIEW->value)->count(),
+            'hired'     => JobApplication::where('status', ApplicationStatus::HIRED->value)->count(),
+            'rejected'  => JobApplication::where('status', ApplicationStatus::REJECTED->value)->count(),
+        ];
+
+        $recentApplicants = JobApplication::with(['user', 'jobListing'])
+            ->latest()
+            ->take(6)
+            ->get()
+            ->map(function ($app) {
+                $statusEnum = $app->status instanceof ApplicationStatus
+                    ? $app->status
+                    : ApplicationStatus::tryFrom((string) $app->status);
+
+                return [
+                    'id'           => $app->id,
+                    'job_id'       => $app->job_listing_id,
+                    'name'         => $app->user?->name ?? 'Candidate',
+                    'role'         => $app->jobListing?->title ?? 'Role',
+                    'status'       => $statusEnum?->value ?? (string) $app->status,
+                    'status_label' => $statusEnum?->label() ?? ucfirst((string) $app->status),
+                    'match_score'  => (float) ($app->match_score ?? 0),
+                    'submitted_at' => $app->created_at?->diffForHumans() ?? 'Recently',
+                ];
+            });
+
+        $pendingFilter = fn ($q) => $q->whereHas('parsedCv', fn ($p) => $p->where('parsing_status', 'pending'))
+            ->orWhereDoesntHave('parsedCv');
+
+        $tasks = JobListing::withCount([
+            'applications as pending_count' => $pendingFilter,
+        ])
+            ->whereHas('applications', $pendingFilter)
+            ->take(4)
+            ->get()
+            ->map(fn ($job) => [
+                'id'     => $job->id,
+                'title'  => "Run AI Screening for {$job->title}",
+                'meta'   => "{$job->pending_count} pending CV(s) • {$job->department}",
+                'job_id' => $job->id,
+            ]);
+
+        $screenedTotal = JobApplication::whereHas('parsedCv', fn ($q) => $q->where('parsing_status', 'completed'))->count();
+        $avgMatchScore = round((float) JobApplication::where('match_score', '>', 0)->avg('match_score'), 0);
+        $qualifiedRate = $screenedTotal > 0 ? round(($highFitCount / $screenedTotal) * 100) : 0;
+        $processedRate = $totalApplicants > 0
+            ? round((($pipeline['hired'] + $pipeline['rejected']) / $totalApplicants) * 100)
+            : 0;
+
+        $topDepartment = JobListing::withCount('applications')
+            ->orderByDesc('applications_count')
+            ->first();
+
+        return Inertia::render('HR/Dashboard', [
+            'kpis' => [
+                'open_roles'        => $totalOpenRoles,
+                'roles_this_week'   => $rolesThisWeek,
+                'new_applicants'    => $totalApplicants,
+                'applicants_today'  => $applicantsToday,
+                'pending_screening' => $pendingScreening,
+                'high_fit_count'    => $highFitCount,
+            ],
+            'pipeline'         => $pipeline,
+            'recentApplicants' => $recentApplicants,
+            'tasks'            => $tasks,
+            'insights'         => [
+                'avg_match_score' => $avgMatchScore,
+                'qualified_rate'  => $qualifiedRate,
+                'processed_rate'  => $processedRate,
+                'top_department'  => $topDepartment?->department ?? 'Engineering',
+                'top_dept_count'  => $topDepartment?->applications_count ?? 0,
+            ],
+        ]);
+    }
+
+    /**
+     * AI CV Screening & Ranking Workspace (HR/Screening/Index)
+     */
+    public function screening(Request $request)
     {
         $jobs = JobListing::withCount([
             'applications',
@@ -43,11 +138,29 @@ class JobController extends Controller
                 ->map(fn ($app) => $this->formatApplication($app));
         }
 
-        // Rejected Talent Pool Vault (stored CVs available for reuse in future jobs)
+        return Inertia::render('HR/Screening/Index', [
+            'jobs'        => $jobs,
+            'selectedJob' => $selectedJob,
+            'candidates'  => $candidates,
+            'statuses'    => collect(ApplicationStatus::cases())->map(fn ($case) => [
+                'value' => $case->value,
+                'label' => $case->label(),
+            ]),
+        ]);
+    }
+
+    /**
+     * Saved Talent Pool Vault (HR/TalentPool/Index)
+     */
+    public function talentPool()
+    {
+        $jobs = JobListing::where('status', 'published')
+            ->latest()
+            ->get(['id', 'title', 'department']);
+
         $talentPool = JobApplication::with(['user', 'parsedCv', 'jobListing'])
             ->where('status', ApplicationStatus::REJECTED->value)
             ->orderByDesc('updated_at')
-            ->limit(250)
             ->get()
             ->map(function ($app) {
                 $data = $this->formatApplication($app);
@@ -57,26 +170,9 @@ class JobController extends Controller
                 return $data;
             });
 
-        $overview = [
-            'total_jobs'         => $jobs->count(),
-            'total_applications' => JobApplication::count(),
-            'pending_screenings' => JobApplication::whereHas('parsedCv', fn ($q) => $q->where('parsing_status', 'pending'))
-                ->orWhereDoesntHave('parsedCv')
-                ->count(),
-            'accepted_total'     => JobApplication::where('status', ApplicationStatus::HIRED->value)->count(),
-            'talent_pool_total'  => JobApplication::where('status', ApplicationStatus::REJECTED->value)->count(),
-        ];
-
-        return Inertia::render('HR/Dashboard', [
-            'jobs'        => $jobs,
-            'selectedJob' => $selectedJob,
-            'candidates'  => $candidates,
-            'talentPool'  => $talentPool,
-            'overview'    => $overview,
-            'statuses'    => collect(ApplicationStatus::cases())->map(fn ($case) => [
-                'value' => $case->value,
-                'label' => $case->label(),
-            ]),
+        return Inertia::render('HR/TalentPool/Index', [
+            'jobs'       => $jobs,
+            'talentPool' => $talentPool,
         ]);
     }
 
@@ -112,7 +208,7 @@ class JobController extends Controller
 
         $parsingService->embedJobListing($job);
 
-        return redirect()->route('hr.dashboard', ['job_id' => $job->id])
+        return redirect()->route('hr.screening', ['job_id' => $job->id])
             ->with('success', 'Job published and vectorized with MPNet (768-dim).');
     }
 
@@ -156,7 +252,7 @@ class JobController extends Controller
             $queued++;
         }
 
-        return redirect()->route('hr.dashboard', ['job_id' => $job->id])
+        return redirect()->route('hr.screening', ['job_id' => $job->id])
             ->with('success', "{$queued} CV(s) uploaded to queue. Click 'Run Batch Screening' to analyze and rank.");
     }
 
@@ -185,7 +281,6 @@ class JobController extends Controller
             return back()->with('success', 'All CVs for this vacancy have already been screened.');
         }
 
-        // Large batches (> 25 CVs) run asynchronously via Laravel queue workers
         if ($applications->count() > 25) {
             foreach ($applications as $app) {
                 ProcessCvParsingJob::dispatch($app);
@@ -197,7 +292,6 @@ class JobController extends Controller
             );
         }
 
-        // Small/medium batches (<= 25 CVs) run immediately for instant results
         $processed = 0;
         foreach ($applications as $app) {
             $parsingService->parseAndEmbed($app);
@@ -256,7 +350,7 @@ class JobController extends Controller
 
         $parsingService->parseAndEmbed($newApplication);
 
-        return redirect()->route('hr.dashboard', ['job_id' => $targetJob->id])
+        return redirect()->route('hr.screening', ['job_id' => $targetJob->id])
             ->with('success', "{$application->user?->name} restored from Talent Pool and ranked for '{$targetJob->title}'.");
     }
 
