@@ -4,6 +4,7 @@ namespace App\Http\Controllers\HR;
 
 use App\Enums\ApplicationStatus;
 use App\Http\Controllers\Controller;
+use App\Jobs\ProcessCvParsingJob;
 use App\Models\JobApplication;
 use App\Models\JobListing;
 use App\Models\User;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Enum;
 use Inertia\Inertia;
@@ -20,7 +22,11 @@ class JobController extends Controller
 {
     public function index(Request $request)
     {
-        $jobs = JobListing::withCount('applications')
+        $jobs = JobListing::withCount([
+            'applications',
+            'applications as pending_count' => fn ($q) => $q->whereHas('parsedCv', fn ($p) => $p->where('parsing_status', 'pending'))
+                ->orWhereDoesntHave('parsedCv'),
+        ])
             ->latest()
             ->get();
 
@@ -32,35 +38,41 @@ class JobController extends Controller
             $candidates = JobApplication::with(['user', 'parsedCv'])
                 ->where('job_listing_id', $selectedJob->id)
                 ->orderByDesc('match_score')
+                ->orderByDesc('created_at')
                 ->get()
-                ->map(function ($app) {
-                    $extracted = $app->parsedCv?->extracted_data ?? [];
-                    $statusValue = $app->status instanceof ApplicationStatus
-                        ? $app->status->value
-                        : (string) $app->status;
-
-                    return [
-                        'id'               => $app->id,
-                        'candidate_name'   => $app->user?->name ?? 'Uploaded CV',
-                        'candidate_email'  => $app->user?->email ?? '-',
-                        'status'           => $statusValue,
-                        'match_score'      => (float) ($app->match_score ?? 0),
-                        'semantic_sim_pct' => $extracted['semantic_sim_pct'] ?? 0,
-                        'skill_coverage'   => isset($extracted['skill_coverage']) ? round($extracted['skill_coverage'] * 100, 1) : 0,
-                        'experience_years' => $extracted['experience_years'] ?? 0,
-                        'meets_min_exp'    => $extracted['meets_min_exp'] ?? false,
-                        'matched_skills'   => $extracted['matched_skills'] ?? [],
-                        'missing_skills'   => $extracted['missing_skills'] ?? [],
-                        'parsing_status'   => $app->parsedCv?->parsing_status ?? 'pending',
-                        'resume_path'      => $app->resume_path,
-                    ];
-                });
+                ->map(fn ($app) => $this->formatApplication($app));
         }
+
+        // Rejected Talent Pool Vault (stored CVs available for reuse in future jobs)
+        $talentPool = JobApplication::with(['user', 'parsedCv', 'jobListing'])
+            ->where('status', ApplicationStatus::REJECTED->value)
+            ->orderByDesc('updated_at')
+            ->limit(250)
+            ->get()
+            ->map(function ($app) {
+                $data = $this->formatApplication($app);
+                $data['previous_job_id']    = $app->job_listing_id;
+                $data['previous_job_title'] = $app->jobListing?->title ?? 'Previous Role';
+                $data['rejected_at']        = $app->updated_at?->toDateString();
+                return $data;
+            });
+
+        $overview = [
+            'total_jobs'         => $jobs->count(),
+            'total_applications' => JobApplication::count(),
+            'pending_screenings' => JobApplication::whereHas('parsedCv', fn ($q) => $q->where('parsing_status', 'pending'))
+                ->orWhereDoesntHave('parsedCv')
+                ->count(),
+            'accepted_total'     => JobApplication::where('status', ApplicationStatus::HIRED->value)->count(),
+            'talent_pool_total'  => JobApplication::where('status', ApplicationStatus::REJECTED->value)->count(),
+        ];
 
         return Inertia::render('HR/Dashboard', [
             'jobs'        => $jobs,
             'selectedJob' => $selectedJob,
             'candidates'  => $candidates,
+            'talentPool'  => $talentPool,
+            'overview'    => $overview,
             'statuses'    => collect(ApplicationStatus::cases())->map(fn ($case) => [
                 'value' => $case->value,
                 'label' => $case->label(),
@@ -95,7 +107,7 @@ class JobController extends Controller
             'requirements'         => $validated['requirements'],
             'required_skills'      => $skillsArray,
             'min_experience_years' => $validated['min_experience_years'],
-            'status'               => 'published', // Matches Applicant Portal filter
+            'status'               => 'published',
         ]);
 
         $parsingService->embedJobListing($job);
@@ -111,12 +123,9 @@ class JobController extends Controller
             'cvs.*' => 'required|file|mimes:pdf,docx|max:10240',
         ]);
 
-        $hasVector = DB::selectOne('SELECT embedding IS NOT NULL AS ready FROM job_listings WHERE id = ?', [$job->id]);
-        if (!$hasVector || !$hasVector->ready) {
-            $parsingService->embedJobListing($job);
-        }
+        $this->ensureJobEmbedded($job, $parsingService);
 
-        $processed = 0;
+        $queued = 0;
         foreach ($request->file('cvs') as $file) {
             $originalName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
             $cleanName = Str::headline($originalName);
@@ -132,17 +141,123 @@ class JobController extends Controller
 
             $application = JobApplication::create([
                 'job_listing_id' => $job->id,
-                'user_id'     => $applicant->id,
-                'resume_path' => $path,
-                'status'      => ApplicationStatus::NEW->value,
+                'user_id'        => $applicant->id,
+                'resume_path'    => $path,
+                'status'         => ApplicationStatus::NEW->value,
+                'match_score'    => 0,
             ]);
 
-            $parsingService->parseAndEmbed($application);
-            $processed++;
+            $application->parsedCv()->create([
+                'parsing_status' => 'pending',
+                'raw_text'       => '',
+                'extracted_data' => [],
+            ]);
+
+            $queued++;
         }
 
         return redirect()->route('hr.dashboard', ['job_id' => $job->id])
-            ->with('success', "{$processed} CV(s) parsed, vectorized, and ranked.");
+            ->with('success', "{$queued} CV(s) uploaded to queue. Click 'Run Batch Screening' to analyze and rank.");
+    }
+
+    /**
+     * Run AI screening in batch across pending (or all) CVs for the selected job.
+     */
+    public function runBatchScreening(Request $request, JobListing $job, CvParsingService $parsingService)
+    {
+        $mode = $request->input('mode', 'pending'); // 'pending' | 'all'
+
+        $this->ensureJobEmbedded($job, $parsingService);
+
+        $query = JobApplication::with(['parsedCv', 'jobListing'])
+            ->where('job_listing_id', $job->id);
+
+        if ($mode === 'pending') {
+            $query->where(function ($q) {
+                $q->whereHas('parsedCv', fn ($p) => $p->whereIn('parsing_status', ['pending', 'failed']))
+                  ->orWhereDoesntHave('parsedCv');
+            });
+        }
+
+        $applications = $query->get();
+
+        if ($applications->isEmpty()) {
+            return back()->with('success', 'All CVs for this vacancy have already been screened.');
+        }
+
+        // Large batches (> 25 CVs) run asynchronously via Laravel queue workers
+        if ($applications->count() > 25) {
+            foreach ($applications as $app) {
+                ProcessCvParsingJob::dispatch($app);
+            }
+
+            return back()->with(
+                'success',
+                "Batch screening dispatched for {$applications->count()} CVs. Refresh shortly as workers complete."
+            );
+        }
+
+        // Small/medium batches (<= 25 CVs) run immediately for instant results
+        $processed = 0;
+        foreach ($applications as $app) {
+            $parsingService->parseAndEmbed($app);
+            $currentStatus = $app->status instanceof ApplicationStatus ? $app->status->value : (string) $app->status;
+            if ($currentStatus === ApplicationStatus::NEW->value) {
+                $app->update(['status' => ApplicationStatus::SCREENING->value]);
+            }
+            $processed++;
+        }
+
+        return back()->with('success', "Batch AI screening completed for {$processed} CV(s).");
+    }
+
+    /**
+     * Download/view the applicant's stored CV file.
+     */
+    public function downloadResume(JobApplication $application)
+    {
+        abort_unless($application->resume_path && Storage::exists($application->resume_path), 404);
+
+        $ext = pathinfo($application->resume_path, PATHINFO_EXTENSION);
+        $filename = Str::slug($application->user?->name ?? 'candidate') . "-cv.{$ext}";
+
+        return Storage::download($application->resume_path, $filename);
+    }
+
+    /**
+     * Re-assign a rejected candidate from the Talent Pool into another job opening
+     * and re-score their stored CV against the new job.
+     */
+    public function reuseCandidate(Request $request, JobApplication $application, CvParsingService $parsingService)
+    {
+        $validated = $request->validate([
+            'target_job_id' => ['required', 'exists:job_listings,id'],
+        ]);
+
+        $targetJob = JobListing::findOrFail($validated['target_job_id']);
+
+        $alreadyInTarget = JobApplication::where('job_listing_id', $targetJob->id)
+            ->where('user_id', $application->user_id)
+            ->exists();
+
+        if ($alreadyInTarget) {
+            return back()->with('error', 'This candidate is already in the pipeline for that job.');
+        }
+
+        $this->ensureJobEmbedded($targetJob, $parsingService);
+
+        $newApplication = JobApplication::create([
+            'job_listing_id' => $targetJob->id,
+            'user_id'        => $application->user_id,
+            'resume_path'    => $application->resume_path,
+            'status'         => ApplicationStatus::SCREENING->value,
+            'match_score'    => 0,
+        ]);
+
+        $parsingService->parseAndEmbed($newApplication);
+
+        return redirect()->route('hr.dashboard', ['job_id' => $targetJob->id])
+            ->with('success', "{$application->user?->name} restored from Talent Pool and ranked for '{$targetJob->title}'.");
     }
 
     public function lookalikes(JobApplication $application)
@@ -210,6 +325,46 @@ class JobController extends Controller
 
         $application->update(['status' => $validated['status']]);
 
-        return back()->with('success', 'Candidate status updated.');
+        $message = match ($validated['status']) {
+            ApplicationStatus::HIRED->value    => 'Candidate marked as ACCEPTED.',
+            ApplicationStatus::REJECTED->value => 'Candidate REJECTED and archived in the Talent Pool.',
+            default                            => 'Candidate status updated.',
+        };
+
+        return back()->with('success', $message);
+    }
+
+    private function ensureJobEmbedded(JobListing $job, CvParsingService $parsingService): void
+    {
+        $hasVector = DB::selectOne('SELECT embedding IS NOT NULL AS ready FROM job_listings WHERE id = ?', [$job->id]);
+        if (!$hasVector || !$hasVector->ready) {
+            $parsingService->embedJobListing($job);
+        }
+    }
+
+    private function formatApplication(JobApplication $app): array
+    {
+        $extracted = $app->parsedCv?->extracted_data ?? [];
+        $statusEnum = $app->status instanceof ApplicationStatus
+            ? $app->status
+            : ApplicationStatus::tryFrom((string) $app->status);
+
+        return [
+            'id'               => $app->id,
+            'candidate_name'   => $app->user?->name ?? 'Uploaded CV',
+            'candidate_email'  => $app->user?->email ?? '-',
+            'status'           => $statusEnum?->value ?? (string) $app->status,
+            'status_label'     => $statusEnum?->label() ?? ucfirst((string) $app->status),
+            'match_score'      => (float) ($app->match_score ?? 0),
+            'semantic_sim_pct' => $extracted['semantic_sim_pct'] ?? 0,
+            'skill_coverage'   => isset($extracted['skill_coverage']) ? round($extracted['skill_coverage'] * 100, 1) : 0,
+            'experience_years' => $extracted['experience_years'] ?? 0,
+            'meets_min_exp'    => $extracted['meets_min_exp'] ?? false,
+            'matched_skills'   => $extracted['matched_skills'] ?? [],
+            'missing_skills'   => $extracted['missing_skills'] ?? [],
+            'parsing_status'   => $app->parsedCv?->parsing_status ?? 'pending',
+            'has_resume'       => (bool) $app->resume_path,
+            'resume_path'      => $app->resume_path,
+        ];
     }
 }

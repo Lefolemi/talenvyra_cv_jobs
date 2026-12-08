@@ -34,9 +34,9 @@ class ApplicationController extends Controller
                     : ApplicationStatus::tryFrom((string) $app->status);
 
                 return [
-                    'id'         => $app->id,
-                    'job_id'     => $app->job_listing_id,
-                    'job'        => $app->jobListing,
+                    'id'               => $app->id,
+                    'job_id'           => $app->job_listing_id,
+                    'job'              => $app->jobListing,
                     'status'           => $statusEnum?->value ?? (string) $app->status,
                     'status_label'     => $statusEnum?->label() ?? ucfirst((string) $app->status),
                     'match_score'      => $app->match_score,
@@ -84,11 +84,19 @@ class ApplicationController extends Controller
             'user_id'        => Auth::id(),
             'resume_path'    => $path,
             'status'         => ApplicationStatus::NEW->value,
+            'match_score'    => 0,
         ]);
 
-        // 3. Dispatch background worker for CV parsing and 768-dim MPNet embedding
+        // 3. Create pending ParsedCv record so HRD immediately sees it in the batch screening queue
+        $application->parsedCv()->create([
+            'parsing_status' => 'pending',
+            'raw_text'       => '',
+            'extracted_data' => [],
+        ]);
+
+        // 4. Dispatch background worker for CV parsing and 768-dim MPNet embedding
         ProcessCvParsingJob::dispatch($application);
 
-        return redirect()->back()->with('success', 'Application submitted successfully! Your CV is being processed.');
+        return redirect()->back()->with('success', 'Application submitted successfully! Your CV is queued for HR review.');
     }
 }
