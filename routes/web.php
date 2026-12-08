@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Applicant\ApplicationController;
+use App\Http\Controllers\HR\JobController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -39,9 +40,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // --- HR / RECRUITER WORKSPACE ---
     Route::middleware(['can:recruiter-workspace'])->prefix('hr')->name('hr.')->group(function () {
-        Route::get('/dashboard', function () {
-            return Inertia::render('HR/Dashboard');
-        })->name('dashboard');
+        Route::get('/dashboard', [JobController::class, 'index'])->name('dashboard');
+        Route::post('/jobs', [JobController::class, 'store'])->name('jobs.store');
+        Route::post('/jobs/{job}/upload-cvs', [JobController::class, 'uploadCvs'])->name('jobs.upload-cvs');
+        Route::get('/applications/{application}/lookalikes', [JobController::class, 'lookalikes'])->name('applications.lookalikes');
+        Route::patch('/applications/{application}/status', [JobController::class, 'updateStatus'])->name('applications.status');
     });
 
     // Profile Settings Routes

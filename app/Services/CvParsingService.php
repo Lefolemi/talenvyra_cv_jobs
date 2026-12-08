@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ApplicationStatus;
 use App\Models\JobApplication;
 use App\Models\JobListing;
 use App\Models\ParsedCv;
@@ -54,7 +55,7 @@ class CvParsingService
     public function parseAndEmbed(JobApplication $application): ParsedCv
     {
         $application->loadMissing('jobListing');
-        $job = $application->jobListing;
+        $job = $application->job;
 
         $filePath = Storage::path($application->resume_path);
 
@@ -143,7 +144,7 @@ class CvParsingService
 
         $application->update([
             'match_score' => $hybridPct,
-            'status'      => 'screening',
+            'status'      => ApplicationStatus::SCREENING->value,
         ]);
 
         return $hybridPct;
