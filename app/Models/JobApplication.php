@@ -12,6 +12,8 @@ class JobApplication extends Model
 {
     use HasFactory;
 
+    protected $table = 'job_applications';
+
     protected $fillable = [
         'job_listing_id',
         'user_id',
@@ -21,17 +23,18 @@ class JobApplication extends Model
     ];
 
     protected $casts = [
-        'status' => ApplicationStatus::class,
+        'status'      => ApplicationStatus::class,
+        'match_score' => 'float',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
     public function jobListing(): BelongsTo
     {
         return $this->belongsTo(JobListing::class, 'job_listing_id');
-    }
-
-    public function applicant(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function parsedCv(): HasOne
