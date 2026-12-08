@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
+import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
@@ -9,7 +10,10 @@ const page = usePage();
 const showingNavigationDropdown = ref(false);
 
 const user = computed(() => page.props.auth?.user);
-const isHr = computed(() => ['hr', 'admin'].includes(user.value?.role?.toLowerCase()));
+const isHr = computed(() => {
+    const roles = page.props.auth?.roles || user.value?.roles?.map((r) => r.slug || r.name) || [user.value?.role];
+    return roles.some((r) => ['recruiter', 'hr', 'admin'].includes(String(r).toLowerCase()));
+});
 
 const homeRoute = computed(() => {
     if (route().has('hr.dashboard') && isHr.value) return route('hr.dashboard');
@@ -24,13 +28,11 @@ const homeRoute = computed(() => {
         <nav class="sticky top-0 z-30 bg-brand-primary text-white shadow-md">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="flex h-20 items-center justify-between">
-                    <!-- Brand Logo & Role Tag -->
+                    <!-- Official TALENVYRA Logo & Role Tag -->
                     <div class="flex items-center gap-3">
                         <Link :href="homeRoute" class="flex items-center gap-3">
-                            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-white/10">
-                                <svg class="h-6 w-6 text-brand-secondary" fill="currentColor" viewBox="0 0 24 24">
-                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-5l-4 2.25v-2.5l4-2.25V4.5l5 3v9l-5 2.25z"/>
-                                </svg>
+                            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 p-1.5">
+                                <ApplicationLogo class="h-full w-full" />
                             </div>
                             <span class="text-2xl font-black tracking-wider text-white">TALENVYRA</span>
                         </Link>

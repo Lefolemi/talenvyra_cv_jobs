@@ -14,57 +14,56 @@ defineProps({
         type: Object,
         default: () => ({ user: null }),
     },
+    featuredJobs: {
+        type: Array,
+        default: () => [],
+    },
 });
 </script>
 
 <template>
-    <Head title="Welcome to TALENVYRA" />
+    <Head title="TALENVYRA — AI Recruitment & CV Screening Platform" />
 
     <div class="min-h-screen bg-brand-light text-slate-800 font-sans antialiased selection:bg-brand-secondary selection:text-brand-primary">
         <!-- Top Navbar -->
         <header class="bg-brand-primary text-white sticky top-0 z-50 shadow-md">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-                <!-- Brand Logo & Name -->
+                <!-- Official TALENVYRA Brand Logo & Name -->
                 <Link href="/" class="flex items-center gap-3 group">
-                    <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-white/20 transition">
-                        <svg class="w-6 h-6 text-brand-secondary" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-5l-4 2.25v-2.5l4-2.25V4.5l5 3v9l-5 2.25z"/>
-                        </svg>
+                    <div class="w-10 h-10 rounded-full bg-white/10 p-1.5 flex items-center justify-center group-hover:bg-white/20 transition">
+                        <img
+                            src="/talenvyra_logo.png"
+                            alt="TALENVYRA"
+                            class="w-full h-full object-contain"
+                        />
                     </div>
                     <span class="text-2xl font-black tracking-wider text-white">TALENVYRA</span>
                 </Link>
 
                 <!-- Navigation Controls -->
-                <nav class="flex items-center gap-3 sm:gap-4">
-                    <template v-if="auth.user">
+                <nav class="flex items-center gap-3">
+                    <template v-if="auth?.user">
                         <Link
                             :href="route('dashboard')"
                             class="px-5 py-2.5 rounded-full bg-brand-secondary text-brand-primary font-bold text-sm hover:brightness-105 transition shadow-sm"
                         >
-                            Dashboard
+                            Go to Workspace
                         </Link>
                     </template>
                     <template v-else>
                         <Link
+                            v-if="canLogin"
                             :href="route('login')"
-                            class="px-4 py-2 rounded-full border border-white/20 text-white text-sm font-medium hover:bg-white/10 transition"
+                            class="px-5 py-2 rounded-full border border-white/20 text-white text-sm font-semibold hover:bg-white/10 transition"
                         >
-                            My Applications
+                            Sign In
                         </Link>
-
-                        <!-- Help / Notification Icons -->
-                        <button class="p-2 rounded-full text-slate-300 hover:text-white hover:bg-white/10 transition" title="Help">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        </button>
-                        <button class="p-2 rounded-full text-slate-300 hover:text-white hover:bg-white/10 transition" title="Notifications">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-                        </button>
-
                         <Link
-                            :href="route('login')"
-                            class="ml-2 px-5 py-2.5 rounded-full bg-brand-secondary text-brand-primary font-bold text-sm hover:brightness-105 transition shadow-sm"
+                            v-if="canRegister"
+                            :href="route('register')"
+                            class="px-5 py-2.5 rounded-full bg-brand-secondary text-brand-primary font-bold text-sm hover:brightness-105 transition shadow-sm"
                         >
-                            HR / Admin Login
+                            Create Account
                         </Link>
                     </template>
                 </nav>
@@ -72,56 +71,146 @@ defineProps({
         </header>
 
         <!-- Main Content Area -->
-        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 space-y-24">
-            
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-24 space-y-24">
             <!-- Hero Section -->
-            <section class="max-w-3xl">
-                <!-- Main Heading -->
-                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-brand-primary tracking-tight leading-[1.15] mb-6">
-                    Find the right role faster.<br />
-                    Manage hiring with confidence.
+            <section class="max-w-4xl">
+                <div class="inline-flex items-center gap-2 rounded-full bg-brand-primary/5 border border-brand-primary/10 px-4 py-1.5 text-xs font-bold text-brand-primary mb-6">
+                    <span>PT Talenvyra Sinergi Indonesia • Intelligent Talent Acquisition</span>
+                </div>
+
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-brand-primary tracking-tight leading-[1.12] mb-6">
+                    Hire the right talent faster.<br />
+                    Screen every CV with precision.
                 </h1>
 
-                <!-- Subtitle -->
-                <p class="text-lg text-slate-600 leading-relaxed mb-8">
-                    TALENVYRA connects applicants with open opportunities and gives HR teams a clear path to publish jobs, track applications, and move candidates through each stage.
+                <p class="text-lg text-slate-600 leading-relaxed mb-8 max-w-2xl">
+                    TALENVYRA pairs semantic AI resume analysis with structured hiring pipelines—helping applicants submit CVs effortlessly and enabling HR teams to rank, evaluate, and retain top candidates at scale.
                 </p>
 
                 <!-- Hero Call To Action Buttons -->
                 <div class="flex flex-wrap gap-4 mb-14">
                     <Link
-                        :href="route('register')"
-                        class="px-7 py-3 rounded-full bg-brand-secondary text-brand-primary font-bold text-base hover:brightness-105 transition shadow-sm"
+                        :href="auth?.user ? route('dashboard') : route('register')"
+                        class="px-7 py-3.5 rounded-full bg-brand-secondary text-brand-primary font-bold text-sm sm:text-base hover:brightness-105 transition shadow-sm"
                     >
-                        Apply now
+                        {{ auth?.user ? 'Open Workspace' : 'Browse & Apply for Roles' }}
                     </Link>
-                    <Link
-                        :href="route('login')"
-                        class="px-7 py-3 rounded-full bg-white border border-slate-300 text-slate-800 font-bold text-base hover:bg-slate-100 transition shadow-sm"
+                    <a
+                        href="#open-roles"
+                        class="px-7 py-3.5 rounded-full bg-white border border-slate-300 text-slate-800 font-bold text-sm sm:text-base hover:bg-slate-50 transition shadow-sm"
                     >
-                        Post a job
+                        View Open Positions
+                    </a>
+                </div>
+
+                <!-- Hero Highlights -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-tertiary block mb-2">
+                            For Candidates
+                        </span>
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            Explore open vacancies, submit your PDF or DOCX resume in seconds, and track your real-time application stage.
+                        </p>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-primary block mb-2">
+                            AI Batch Screening
+                        </span>
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            Automatically extract skills, experience years, and 768-dimensional semantic similarity scores across hundreds of CVs.
+                        </p>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 block mb-2">
+                            Reusable Talent Pool
+                        </span>
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            Archive strong past applicants and re-score them against newly opened positions with a single click.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Live Open Roles Preview -->
+            <section id="open-roles" class="space-y-8 scroll-mt-24">
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-brand-primary tracking-tight mb-2">
+                            Current Open Positions
+                        </h2>
+                        <p class="text-slate-500 text-sm sm:text-base">
+                            Explore active vacancies at PT Talenvyra Sinergi Indonesia and apply directly with your CV.
+                        </p>
+                    </div>
+                    <Link
+                        :href="auth?.user ? route('dashboard') : route('register')"
+                        class="text-sm font-bold text-brand-primary hover:underline"
+                    >
+                        {{ auth?.user ? 'Go to Career Portal →' : 'Sign up to apply →' }}
                     </Link>
                 </div>
 
-                <!-- Hero Feature Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-                        <span class="text-xs font-semibold text-amber-600 block mb-2">Applicants</span>
-                        <p class="text-sm text-slate-600 leading-snug">
-                            Search roles, save favorites, and keep every application in one place.
-                        </p>
+                <div v-if="featuredJobs.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div
+                        v-for="job in featuredJobs"
+                        :key="job.id"
+                        class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between hover:border-brand-primary/30 transition"
+                    >
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="rounded-full bg-brand-primary/10 px-3 py-1 text-xs font-bold text-brand-primary">
+                                    {{ job.department || 'General' }}
+                                </span>
+                                <span class="text-xs font-semibold text-slate-400">
+                                    Min {{ job.min_experience_years }} yrs exp
+                                </span>
+                            </div>
+
+                            <h3 class="text-lg font-extrabold text-brand-primary mb-1">
+                                {{ job.title }}
+                            </h3>
+                            <p class="text-xs font-medium text-slate-500 mb-3">
+                                {{ job.location || 'Jakarta / Remote' }}
+                            </p>
+                            <p class="text-xs text-slate-600 line-clamp-3 leading-relaxed mb-4">
+                                {{ job.description }}
+                            </p>
+
+                            <div v-if="job.required_skills?.length" class="flex flex-wrap gap-1.5 mb-6">
+                                <span
+                                    v-for="skill in job.required_skills.slice(0, 4)"
+                                    :key="skill"
+                                    class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700"
+                                >
+                                    {{ skill }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <Link
+                            :href="auth?.user ? route('dashboard') : route('register')"
+                            class="w-full text-center px-5 py-2.5 rounded-full bg-brand-secondary text-brand-primary font-bold text-xs hover:brightness-105 transition"
+                        >
+                            Apply for this Role
+                        </Link>
                     </div>
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-                        <span class="text-xs font-semibold text-brand-tertiary block mb-2">HR teams</span>
-                        <p class="text-sm text-slate-600 leading-snug">
-                            Publish openings, review candidates, and coordinate hiring steps with your team.
-                        </p>
-                    </div>
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-                        <span class="text-xs font-semibold text-[#5a8b1c] block mb-2">Shared workflow</span>
-                        <p class="text-sm text-slate-600 leading-snug">
-                            Use one platform to move from discovery to interviews and final decisions.
-                        </p>
+                </div>
+
+                <div v-else class="bg-white rounded-3xl p-10 border border-slate-200/80 text-center space-y-3">
+                    <p class="text-sm font-bold text-brand-primary">
+                        New openings are published regularly
+                    </p>
+                    <p class="text-xs text-slate-500 max-w-md mx-auto">
+                        Create an applicant account to view active listings as soon as HR publishes them and submit your CV.
+                    </p>
+                    <div class="pt-2">
+                        <Link
+                            :href="route('register')"
+                            class="inline-block px-6 py-2.5 rounded-full bg-brand-secondary text-brand-primary font-bold text-xs hover:brightness-105 transition"
+                        >
+                            Create Applicant Account
+                        </Link>
                     </div>
                 </div>
             </section>
@@ -130,39 +219,41 @@ defineProps({
             <section class="space-y-8">
                 <div>
                     <h2 class="text-2xl sm:text-3xl font-extrabold text-brand-primary tracking-tight mb-2">
-                        Two clear paths to get started
+                        Built for both sides of hiring
                     </h2>
                     <p class="text-slate-500 text-sm sm:text-base">
-                        Whether you are looking for a role or managing recruitment, TALENVYRA gives you a focused experience from the first visit.
+                        One unified recruitment workspace tailored to each role's exact workflow.
                     </p>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
                     <!-- Applicant Path Card -->
-                    <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div class="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-sm flex flex-col justify-between">
                         <div>
                             <div class="flex items-center gap-4 mb-4">
-                                <div class="w-12 h-12 rounded-xl bg-teal-50 text-brand-tertiary flex items-center justify-center">
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                <div class="w-12 h-12 rounded-2xl bg-teal-50 text-brand-tertiary flex items-center justify-center">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                    </svg>
                                 </div>
                                 <div>
-                                    <h3 class="text-xl font-bold text-brand-primary">For applicants</h3>
-                                    <p class="text-xs text-slate-500">Search, apply, and track your progress in one place.</p>
+                                    <h3 class="text-xl font-bold text-brand-primary">Candidate Portal</h3>
+                                    <p class="text-xs text-slate-500">Fast CV submission and transparent status tracking.</p>
                                 </div>
                             </div>
 
                             <ul class="space-y-4 my-8 text-sm text-slate-600">
                                 <li class="flex items-start gap-3">
-                                    <svg class="w-5 h-5 text-brand-tertiary shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                                    <span>Browse open roles by title, location, and industry.</span>
+                                    <span class="mt-0.5 text-brand-tertiary font-bold">✓</span>
+                                    <span>Filter active roles by department, location, and required skills.</span>
                                 </li>
                                 <li class="flex items-start gap-3">
-                                    <svg class="w-5 h-5 text-brand-tertiary shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
-                                    <span>Save jobs you want to revisit later and keep them organized.</span>
+                                    <span class="mt-0.5 text-brand-tertiary font-bold">✓</span>
+                                    <span>Upload your resume in PDF or DOCX format directly to the role.</span>
                                 </li>
                                 <li class="flex items-start gap-3">
-                                    <svg class="w-5 h-5 text-brand-tertiary shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                    <span>Submit applications and keep every status update in one view.</span>
+                                    <span class="mt-0.5 text-brand-tertiary font-bold">✓</span>
+                                    <span>Monitor your application progress from submission to final decision.</span>
                                 </li>
                             </ul>
                         </div>
@@ -171,7 +262,7 @@ defineProps({
                             :href="route('register')"
                             class="inline-block w-fit px-6 py-3 rounded-full bg-brand-secondary text-brand-primary font-bold text-sm hover:brightness-105 transition shadow-sm"
                         >
-                            Explore open roles
+                            Get Started as Applicant
                         </Link>
                     </div>
 
@@ -179,27 +270,29 @@ defineProps({
                     <div class="bg-brand-primary text-white rounded-3xl p-8 shadow-xl flex flex-col justify-between">
                         <div>
                             <div class="flex items-center gap-4 mb-4">
-                                <div class="w-12 h-12 rounded-xl bg-white/10 text-brand-secondary flex items-center justify-center">
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m0 0h6m-6 0V11m6 0V5"/></svg>
+                                <div class="w-12 h-12 rounded-2xl bg-white/10 text-brand-secondary flex items-center justify-center">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                                    </svg>
                                 </div>
                                 <div>
-                                    <h3 class="text-xl font-bold text-white">For HR teams</h3>
-                                    <p class="text-xs text-slate-300">Publish jobs, manage candidates, and coordinate hiring with your team.</p>
+                                    <h3 class="text-xl font-bold text-white">HR Recruitment Command</h3>
+                                    <p class="text-xs text-slate-300">Semantic ranking, batch screening, and talent retention.</p>
                                 </div>
                             </div>
 
                             <ul class="space-y-4 my-8 text-sm text-slate-200">
                                 <li class="flex items-start gap-3">
-                                    <svg class="w-5 h-5 text-brand-secondary shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                                    <span>Publish new openings and make them visible to the right candidates.</span>
+                                    <span class="mt-0.5 text-brand-secondary font-bold">✓</span>
+                                    <span>Publish job requisitions with automatic MPNet vector embedding.</span>
                                 </li>
                                 <li class="flex items-start gap-3">
-                                    <svg class="w-5 h-5 text-brand-secondary shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                                    <span>Review applicants, compare profiles, and move candidates through stages.</span>
+                                    <span class="mt-0.5 text-brand-secondary font-bold">✓</span>
+                                    <span>Run batch AI screening across incoming CVs with hybrid skill & experience scoring.</span>
                                 </li>
                                 <li class="flex items-start gap-3">
-                                    <svg class="w-5 h-5 text-brand-secondary shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                    <span>Keep hiring activity organized and share updates with your team.</span>
+                                    <span class="mt-0.5 text-brand-secondary font-bold">✓</span>
+                                    <span>Find k-NN lookalike profiles and re-assign archived Talent Pool CVs to new roles.</span>
                                 </li>
                             </ul>
                         </div>
@@ -208,7 +301,7 @@ defineProps({
                             :href="route('login')"
                             class="inline-block w-fit px-6 py-3 rounded-full bg-brand-secondary text-brand-primary font-bold text-sm hover:brightness-105 transition shadow-sm"
                         >
-                            Post a job opening
+                            Sign In to HR Workspace
                         </Link>
                     </div>
                 </div>
@@ -218,124 +311,41 @@ defineProps({
             <section class="space-y-8">
                 <div>
                     <h2 class="text-2xl sm:text-3xl font-extrabold text-brand-primary tracking-tight mb-2">
-                        How TALENVYRA works
+                        End-to-end recruitment workflow
                     </h2>
                     <p class="text-slate-500 text-sm sm:text-base">
-                        A simple workflow that helps applicants find opportunities and HR teams manage the hiring process from start to finish.
+                        From job publication to AI-assisted shortlisting and talent pool reuse.
                     </p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <!-- Step 1 -->
-                    <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-                        <div class="w-9 h-9 rounded-full bg-lime-100 text-[#497014] text-sm font-bold flex items-center justify-center">
+                    <div class="bg-white p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
+                        <div class="w-10 h-10 rounded-full bg-brand-secondary/30 text-brand-primary text-sm font-black flex items-center justify-center">
                             1
                         </div>
-                        <h3 class="text-lg font-bold text-brand-primary">Search and apply</h3>
+                        <h3 class="text-lg font-bold text-brand-primary">Publish & Apply</h3>
                         <p class="text-xs text-slate-500 leading-relaxed">
-                            Browse open roles, save jobs that fit your goals, and submit applications with a clear view of every step.
+                            HR publishes open vacancies while candidates discover roles and submit their PDF or DOCX CVs directly online.
                         </p>
                     </div>
 
-                    <!-- Step 2 -->
-                    <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-                        <div class="w-9 h-9 rounded-full bg-lime-100 text-[#497014] text-sm font-bold flex items-center justify-center">
+                    <div class="bg-white p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
+                        <div class="w-10 h-10 rounded-full bg-brand-secondary/30 text-brand-primary text-sm font-black flex items-center justify-center">
                             2
                         </div>
-                        <h3 class="text-lg font-bold text-brand-primary">Publish and manage</h3>
+                        <h3 class="text-lg font-bold text-brand-primary">Batch AI Screening</h3>
                         <p class="text-xs text-slate-500 leading-relaxed">
-                            Publish new openings, review applicants, and coordinate interviews and decisions with your recruitment team.
+                            Local MPNet embeddings and rule-based skill/experience checks score and rank every applicant without external API costs.
                         </p>
                     </div>
 
-                    <!-- Step 3 -->
-                    <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-                        <div class="w-9 h-9 rounded-full bg-lime-100 text-[#497014] text-sm font-bold flex items-center justify-center">
+                    <div class="bg-white p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
+                        <div class="w-10 h-10 rounded-full bg-brand-secondary/30 text-brand-primary text-sm font-black flex items-center justify-center">
                             3
                         </div>
-                        <h3 class="text-lg font-bold text-brand-primary">Track and decide</h3>
+                        <h3 class="text-lg font-bold text-brand-primary">Decide & Retain Talent</h3>
                         <p class="text-xs text-slate-500 leading-relaxed">
-                            Keep every application, candidate, and hiring stage visible so the right people can act quickly.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Everything you need to know about the site -->
-            <section class="space-y-8">
-                <div>
-                    <h2 class="text-2xl sm:text-3xl font-extrabold text-brand-primary tracking-tight mb-2">
-                        Everything you need to know about the site
-                    </h2>
-                    <p class="text-slate-500 text-sm sm:text-base">
-                        A quick overview of how TALENVYRA supports applicants and HR teams from discovery to decision.
-                    </p>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <!-- Feature 1 -->
-                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                        <div class="w-10 h-10 rounded-xl bg-teal-50 text-brand-tertiary flex items-center justify-center">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                        </div>
-                        <h4 class="font-bold text-brand-primary text-sm">Browse open roles</h4>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Search by role, location, and industry to find opportunities that match your skills and goals.
-                        </p>
-                    </div>
-
-                    <!-- Feature 2 -->
-                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                        <div class="w-10 h-10 rounded-xl bg-teal-50 text-brand-tertiary flex items-center justify-center">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m0 0h6m-6 0V11m6 0V5"/></svg>
-                        </div>
-                        <h4 class="font-bold text-brand-primary text-sm">Publish job openings</h4>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Share new roles with the right audience and make it easy for qualified candidates to apply.
-                        </p>
-                    </div>
-
-                    <!-- Feature 3 -->
-                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                        <div class="w-10 h-10 rounded-xl bg-teal-50 text-brand-tertiary flex items-center justify-center">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                        </div>
-                        <h4 class="font-bold text-brand-primary text-sm">Track every application</h4>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Keep applicant activity, interview schedules, and hiring decisions organized in one place.
-                        </p>
-                    </div>
-
-                    <!-- Feature 4 -->
-                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                        <div class="w-10 h-10 rounded-xl bg-teal-50 text-brand-tertiary flex items-center justify-center">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-                        </div>
-                        <h4 class="font-bold text-brand-primary text-sm">Secure and organized</h4>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Use a structured workflow that helps applicants and HR teams stay on the same page without extra noise.
-                        </p>
-                    </div>
-
-                    <!-- Feature 5 -->
-                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                        <div class="w-10 h-10 rounded-xl bg-teal-50 text-brand-tertiary flex items-center justify-center">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        </div>
-                        <h4 class="font-bold text-brand-primary text-sm">Built for faster hiring</h4>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Reduce manual follow-up and keep the hiring process moving with clear next steps for every role.
-                        </p>
-                    </div>
-
-                    <!-- Feature 6 -->
-                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                        <div class="w-10 h-10 rounded-xl bg-teal-50 text-brand-tertiary flex items-center justify-center">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        </div>
-                        <h4 class="font-bold text-brand-primary text-sm">Support when you need it</h4>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Use the platform with confidence and get help when questions come up during the application or hiring process.
+                            Accept top candidates into your team or archive rejected profiles in the Talent Pool for instant reuse on future roles.
                         </p>
                     </div>
                 </div>
@@ -343,13 +353,16 @@ defineProps({
         </main>
 
         <!-- Footer -->
-        <footer class="border-t border-slate-200 bg-brand-light py-8">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4">
-                <p>TALENVYRA recruitment platform</p>
+        <footer class="border-t border-slate-200 bg-white py-8">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+                <div class="flex items-center gap-2.5">
+                    <img src="/talenvyra_logo.png" alt="TALENVYRA" class="w-5 h-5 object-contain" />
+                    <span class="font-bold text-brand-primary">TALENVYRA</span>
+                    <span>• PT Talenvyra Sinergi Indonesia</span>
+                </div>
                 <div class="flex items-center gap-6">
-                    <a href="#" class="hover:text-slate-600 transition">Privacy</a>
-                    <a href="#" class="hover:text-slate-600 transition">Terms</a>
-                    <a href="#" class="hover:text-slate-600 transition">Help</a>
+                    <Link v-if="canLogin" :href="route('login')" class="hover:text-brand-primary transition">Sign In</Link>
+                    <Link v-if="canRegister" :href="route('register')" class="hover:text-brand-primary transition">Register</Link>
                 </div>
             </div>
         </footer>

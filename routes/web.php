@@ -3,6 +3,7 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Applicant\ApplicationController;
 use App\Http\Controllers\HR\JobController;
+use App\Models\JobListing;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -13,6 +14,18 @@ Route::get('/', function () {
         'canRegister'    => Route::has('register'),
         'laravelVersion' => Application::VERSION,
         'phpVersion'     => PHP_VERSION,
+        'featuredJobs'   => JobListing::where('status', 'published')
+            ->latest()
+            ->take(6)
+            ->get([
+                'id',
+                'title',
+                'department',
+                'location',
+                'description',
+                'required_skills',
+                'min_experience_years',
+            ]),
     ]);
 });
 
