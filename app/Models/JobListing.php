@@ -20,7 +20,14 @@ class JobListing extends Model
         'location',
         'description',
         'requirements',
+        'required_skills',
+        'min_experience_years',
         'status',
+    ];
+
+    protected $casts = [
+        'required_skills'      => 'array',
+        'min_experience_years' => 'integer',
     ];
 
     public function recruiter(): BelongsTo

@@ -29,6 +29,8 @@ Thumbs.db
 !/storage/app/public/.gitignore
 /storage/app/cvs/*
 !/storage/app/cvs/.gitignore
+/storage/app/resumes/*
+!/storage/app/resumes/.gitignore
 
 # Local Database Files
 /database/*.sqlite
@@ -44,3 +46,13 @@ Thumbs.db
 /public/mix-manifest.json
 npm-debug.log
 yarn-error.log
+
+# Python FastAPI NLP Microservice
+/nlp-service/venv/
+/nlp-service/.venv/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
