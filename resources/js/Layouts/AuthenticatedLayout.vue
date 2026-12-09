@@ -22,10 +22,20 @@ const isHr = computed(() => {
     return rawRoles.some((r) => ['recruiter', 'hr', 'admin'].includes(String(r).toLowerCase()));
 });
 
+const applicantJobsRoute = computed(() => {
+    if (route().has('applicant.jobs')) return route('applicant.jobs');
+    if (route().has('applicant.dashboard')) return route('applicant.dashboard');
+    return route('dashboard');
+});
+
+const applicantApplicationsRoute = computed(() => {
+    if (route().has('applicant.applications')) return route('applicant.applications');
+    return applicantJobsRoute.value;
+});
+
 const homeRoute = computed(() => {
     if (route().has('hr.dashboard') && isHr.value) return route('hr.dashboard');
-    if (route().has('applicant.dashboard') && !isHr.value) return route('applicant.dashboard');
-    return route('dashboard');
+    return applicantJobsRoute.value;
 });
 </script>
 
@@ -78,13 +88,22 @@ const homeRoute = computed(() => {
                         <!-- Applicant Navigation Links -->
                         <div v-else class="hidden sm:ms-8 sm:flex sm:items-center sm:space-x-2">
                             <Link
-                                :href="homeRoute"
-                                :class="route().current('applicant.dashboard') || route().current('dashboard')
+                                :href="applicantJobsRoute"
+                                :class="route().current('applicant.jobs') || route().current('applicant.dashboard') || route().current('dashboard')
                                     ? 'bg-white/15 text-white'
                                     : 'text-slate-300 hover:bg-white/10 hover:text-white'"
                                 class="rounded-full px-4 py-2 text-xs font-bold transition"
                             >
                                 Career Portal
+                            </Link>
+                            <Link
+                                :href="applicantApplicationsRoute"
+                                :class="route().current('applicant.applications')
+                                    ? 'bg-white/15 text-white'
+                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'"
+                                class="rounded-full px-4 py-2 text-xs font-bold transition"
+                            >
+                                My Applications
                             </Link>
                         </div>
                     </div>
@@ -160,8 +179,11 @@ const homeRoute = computed(() => {
                     </Link>
                 </div>
                 <div v-else class="space-y-1 px-4 pb-3 pt-2">
-                    <Link :href="homeRoute" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
+                    <Link :href="applicantJobsRoute" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
                         Career Portal
+                    </Link>
+                    <Link :href="applicantApplicationsRoute" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
+                        My Applications
                     </Link>
                 </div>
 
