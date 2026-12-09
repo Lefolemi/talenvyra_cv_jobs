@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import JobFilterBar from '@/Components/JobFilterBar.vue';
 import FileDropzone from '@/Components/FileDropzone.vue';
 
 const props = defineProps({
@@ -9,26 +10,35 @@ const props = defineProps({
     appliedJobIds: { type: Array, default: () => [] },
 });
 
+const activeTab = ref('all'); // 'all' | 'saved'
 const searchQuery = ref('');
 const selectedDepartment = ref('');
-const selectedWorkFilter = ref(''); // 'Full-Time' | 'Contract' | 'Remote' | 'Onsite'
-const showSavedOnly = ref(false);
+const selectedLocation = ref('');
+const selectedWorkType = ref('');
+const sortBy = ref('newest');
 const savedJobIds = ref(JSON.parse(localStorage.getItem('talenvyra_saved_jobs') || '[]'));
 const showApplyBox = ref(false);
 
 const departments = computed(() => {
-    const base = ['Engineering', 'Marketing', 'Finance', 'HR'];
     const dynamic = (props.jobs || []).map((j) => j.department).filter(Boolean);
-    return [...new Set([...base, ...dynamic])];
+    return [...new Set(dynamic)].sort();
 });
 
-const workFilterPills = ['Full-Time', 'Contract', 'Remote', 'Onsite'];
+const locations = computed(() => {
+    const dynamic = (props.jobs || []).map((j) => j.location).filter(Boolean);
+    return [...new Set(dynamic)].sort();
+});
+
+const validSavedCount = computed(() => {
+    const openIds = new Set((props.jobs || []).map((j) => j.id));
+    return savedJobIds.value.filter((id) => openIds.has(id)).length;
+});
 
 const filteredJobs = computed(() => {
     const q = searchQuery.value.toLowerCase().trim();
 
-    return (props.jobs || []).filter((job) => {
-        const matchesSaved = !showSavedOnly.value || savedJobIds.value.includes(job.id);
+    const list = (props.jobs || []).filter((job) => {
+        const matchesTab = activeTab.value === 'all' || savedJobIds.value.includes(job.id);
 
         const matchesQuery =
             !q ||
@@ -41,14 +51,26 @@ const filteredJobs = computed(() => {
             !selectedDepartment.value ||
             job.department?.toLowerCase() === selectedDepartment.value.toLowerCase();
 
-        const matchesWork =
-            !selectedWorkFilter.value ||
-            job.employment_type === selectedWorkFilter.value ||
-            job.work_mode === selectedWorkFilter.value ||
-            job.location?.toLowerCase().includes(selectedWorkFilter.value.toLowerCase());
+        const matchesLoc =
+            !selectedLocation.value ||
+            job.location?.toLowerCase() === selectedLocation.value.toLowerCase();
 
-        return matchesSaved && matchesQuery && matchesDept && matchesWork;
+        const matchesWork =
+            !selectedWorkType.value ||
+            job.employment_type === selectedWorkType.value ||
+            job.work_mode === selectedWorkType.value ||
+            job.location?.toLowerCase().includes(selectedWorkType.value.toLowerCase());
+
+        return matchesTab && matchesQuery && matchesDept && matchesLoc && matchesWork;
     });
+
+    if (sortBy.value === 'exp_asc') {
+        return [...list].sort((a, b) => (a.min_experience_years ?? 0) - (b.min_experience_years ?? 0));
+    }
+    if (sortBy.value === 'title_asc') {
+        return [...list].sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    }
+    return list;
 });
 
 const selectedJobId = ref(props.jobs[0]?.id ?? null);
@@ -86,8 +108,8 @@ const toggleSaveJob = (jobId) => {
 const resetFilters = () => {
     searchQuery.value = '';
     selectedDepartment.value = '';
-    selectedWorkFilter.value = '';
-    showSavedOnly.value = false;
+    selectedLocation.value = '';
+    selectedWorkType.value = '';
 };
 
 const applyForm = useForm({
@@ -133,116 +155,34 @@ const parsedBullets = (text) => {
 
     <AuthenticatedLayout>
         <div class="mx-auto max-w-7xl space-y-6 px-4 py-7 sm:px-6 lg:px-8">
-            <!-- Filter Bar Container -->
-            <section class="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                <div class="flex flex-wrap items-center gap-3">
-                    <!-- Search Box -->
-                    <div class="relative min-w-[240px] flex-1">
-                        <svg
-                            class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"
-                            />
-                        </svg>
-                        <input
-                            v-model="searchQuery"
-                            type="text"
-                            placeholder="Search by job title, skills, or keywords..."
-                            class="w-full rounded-xl border-slate-200 bg-slate-50/60 py-2.5 pl-10 pr-4 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-brand-primary focus:bg-white focus:ring-brand-primary"
-                        />
-                    </div>
-
-                    <!-- Department Dropdown -->
-                    <select
-                        v-model="selectedDepartment"
-                        class="rounded-xl border-slate-200 bg-white py-2.5 pl-3.5 pr-9 text-xs font-semibold text-slate-700 focus:border-brand-primary focus:ring-brand-primary"
-                    >
-                        <option value="">Department / Category</option>
-                        <option v-for="dept in departments" :key="dept" :value="dept">
-                            {{ dept }}
-                        </option>
-                    </select>
-
-                    <!-- Work Type Filter Pills -->
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button
-                            v-for="pill in workFilterPills"
-                            :key="pill"
-                            type="button"
-                            @click="selectedWorkFilter = selectedWorkFilter === pill ? '' : pill"
-                            :class="
-                                selectedWorkFilter === pill
-                                    ? 'border-brand-secondary bg-brand-secondary text-white'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-                            "
-                            class="rounded-full border px-3.5 py-1.5 text-xs font-bold transition"
-                        >
-                            {{ pill }}
-                        </button>
-                    </div>
-
-                    <!-- Saved Jobs Toggle & Reset Filters -->
-                    <div class="ml-auto flex items-center gap-2">
-                        <button
-                            type="button"
-                            @click="showSavedOnly = !showSavedOnly"
-                            :class="
-                                showSavedOnly
-                                    ? 'border-brand-primary bg-brand-primary text-white'
-                                    : 'border-slate-200 bg-white text-brand-primary hover:bg-slate-50'
-                            "
-                            class="rounded-xl border px-4 py-2 text-xs font-bold transition"
-                        >
-                            Saved Jobs ({{ savedJobIds.length }})
-                        </button>
-
-                        <button
-                            type="button"
-                            @click="resetFilters"
-                            class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-brand-primary transition hover:bg-slate-50"
-                        >
-                            Reset Filters
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Quick Department Pills Row -->
-                <div class="mt-3.5 flex flex-wrap items-center gap-2">
-                    <button
-                        v-for="dept in departments"
-                        :key="dept"
-                        type="button"
-                        @click="selectedDepartment = selectedDepartment === dept ? '' : dept"
-                        :class="
-                            selectedDepartment === dept
-                                ? 'border-brand-secondary bg-brand-secondary text-white'
-                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-                        "
-                        class="rounded-full border px-3.5 py-1 text-xs font-bold transition"
-                    >
-                        {{ dept }}
-                    </button>
-                </div>
-            </section>
+            <!-- Modular Filter & Tab Bar -->
+            <JobFilterBar
+                v-model:active-tab="activeTab"
+                v-model:search="searchQuery"
+                v-model:department="selectedDepartment"
+                v-model:location="selectedLocation"
+                v-model:work-type="selectedWorkType"
+                v-model:sort-by="sortBy"
+                :total-count="jobs.length"
+                :saved-count="validSavedCount"
+                :departments="departments"
+                :locations="locations"
+                @reset="resetFilters"
+            />
 
             <!-- Master-Detail Split Workspace -->
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <!-- Left Column: Open Positions List -->
+                <!-- Left Column: Open / Saved Positions List -->
                 <aside class="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-4">
-                    <div class="mb-4">
-                        <h2 class="text-lg font-black text-brand-primary">
-                            {{ filteredJobs.length }} {{ showSavedOnly ? 'Saved' : 'Open' }} Positions
-                        </h2>
-                        <p class="text-xs text-slate-400">
-                            Select a role to review the details
-                        </p>
+                    <div class="mb-4 flex items-center justify-between">
+                        <div>
+                            <h2 class="text-lg font-black text-brand-primary">
+                                {{ filteredJobs.length }} {{ activeTab === 'saved' ? 'Saved' : 'Open' }} Positions
+                            </h2>
+                            <p class="text-xs text-slate-400">
+                                Select a role to review full details
+                            </p>
+                        </div>
                     </div>
 
                     <div v-if="filteredJobs.length" class="max-h-[720px] space-y-3 overflow-y-auto pr-1">
@@ -263,7 +203,7 @@ const parsedBullets = (text) => {
                                     {{ job.title }}
                                 </span>
                                 <span class="shrink-0 text-[11px] text-slate-400">
-                                    Posted {{ job.posted_ago }}
+                                    {{ job.posted_ago }}
                                 </span>
                             </div>
 
@@ -277,8 +217,26 @@ const parsedBullets = (text) => {
                         </button>
                     </div>
 
-                    <div v-else class="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
-                        {{ showSavedOnly ? 'You have no saved jobs yet.' : 'No open roles match your current filter.' }}
+                    <div v-else class="rounded-2xl border border-dashed border-slate-200 p-8 text-center space-y-3">
+                        <p class="text-xs font-semibold text-slate-600">
+                            {{ activeTab === 'saved' ? 'No saved positions yet.' : 'No open roles match your filters.' }}
+                        </p>
+                        <button
+                            v-if="activeTab === 'saved'"
+                            type="button"
+                            @click="activeTab = 'all'"
+                            class="rounded-xl bg-brand-primary px-4 py-2 text-xs font-bold text-white transition hover:opacity-90"
+                        >
+                            Browse All Open Positions
+                        </button>
+                        <button
+                            v-else
+                            type="button"
+                            @click="resetFilters"
+                            class="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-brand-primary transition hover:bg-slate-200"
+                        >
+                            Clear Filters
+                        </button>
                     </div>
                 </aside>
 
@@ -303,33 +261,31 @@ const parsedBullets = (text) => {
                                 </div>
 
                                 <!-- Bookmark Icon -->
-                                <div class="flex items-center gap-2">
-                                    <button
-                                        type="button"
-                                        @click="toggleSaveJob(activeJob.id)"
-                                        :class="
-                                            isSaved(activeJob.id)
-                                                ? 'border-brand-secondary bg-emerald-50 text-brand-secondary'
-                                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                                        "
-                                        class="flex h-10 w-10 items-center justify-center rounded-xl border transition"
-                                        title="Bookmark Role"
+                                <button
+                                    type="button"
+                                    @click="toggleSaveJob(activeJob.id)"
+                                    :class="
+                                        isSaved(activeJob.id)
+                                            ? 'border-brand-secondary bg-emerald-50 text-brand-secondary'
+                                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                                    "
+                                    class="flex h-10 w-10 items-center justify-center rounded-xl border transition"
+                                    :title="isSaved(activeJob.id) ? 'Remove from Saved Jobs' : 'Save Job'"
+                                >
+                                    <svg
+                                        class="h-4 w-4"
+                                        :fill="isSaved(activeJob.id) ? 'currentColor' : 'none'"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
                                     >
-                                        <svg
-                                            class="h-4 w-4"
-                                            :fill="isSaved(activeJob.id) ? 'currentColor' : 'none'"
-                                            viewBox="0 0 24 24"
-                                            stroke="currentColor"
-                                        >
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                stroke-width="2"
-                                                d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
-                                            />
-                                        </svg>
-                                    </button>
-                                </div>
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
+                                        />
+                                    </svg>
+                                </button>
                             </div>
 
                             <!-- Primary CTA Buttons -->
@@ -465,8 +421,18 @@ const parsedBullets = (text) => {
                         </div>
                     </template>
 
-                    <div v-else class="flex h-96 items-center justify-center text-sm text-slate-400">
-                        Select a job position on the left to inspect details and apply.
+                    <div v-else class="flex h-96 flex-col items-center justify-center gap-3 text-sm text-slate-400">
+                        <span>
+                            {{ activeTab === 'saved' ? 'You have no saved jobs to display.' : 'Select a job position on the left to inspect details and apply.' }}
+                        </span>
+                        <button
+                            v-if="activeTab === 'saved'"
+                            type="button"
+                            @click="activeTab = 'all'"
+                            class="rounded-xl bg-brand-primary px-4 py-2 text-xs font-bold text-white hover:opacity-90"
+                        >
+                            Return to All Open Positions
+                        </button>
                     </div>
                 </section>
             </div>
