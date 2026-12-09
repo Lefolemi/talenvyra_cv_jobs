@@ -83,6 +83,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('applications.status');
         Route::post('/applications/{application}/reuse', [JobController::class, 'reuseCandidate'])
             ->name('applications.reuse');
+        Route::get('/jobs/{job}/screening-progress', [JobController::class, 'screeningProgress'])
+            ->name('jobs.screening-progress');
     });
 
     // Profile Settings Routes

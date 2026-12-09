@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onUnmounted } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -10,6 +10,7 @@ import SearchFilterBar from '@/Components/SearchFilterBar.vue';
 import FileDropzone from '@/Components/FileDropzone.vue';
 import CandidateInspectorDrawer from '@/Components/CandidateInspectorDrawer.vue';
 import CreateJobModal from '@/Components/CreateJobModal.vue';
+import ScreeningProgressModal from '@/Components/ScreeningProgressModal.vue';
 
 const props = defineProps({
     jobs: { type: Array, default: () => [] },
@@ -29,6 +30,62 @@ const minScoreFilter = ref(0);
 const inspectedCandidate = ref(null);
 const lookalikesMap = ref({});
 const loadingLookalikesId = ref(null);
+
+const screeningModal = ref({
+    show: false,
+    percentage: 0,
+    completed: 0,
+    total: 0,
+    fileName: 'Candidate_Batch.pdf',
+});
+
+let pollTimer = null;
+
+const stopPolling = () => {
+    if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+    }
+};
+
+onUnmounted(() => stopPolling());
+
+const startProgressPolling = (jobId, initialLabel = 'Processing CV Batch...') => {
+    stopPolling();
+    screeningModal.value = {
+        show: true,
+        percentage: 10,
+        completed: 0,
+        total: 0,
+        fileName: initialLabel,
+    };
+
+    pollTimer = setInterval(async () => {
+        try {
+            const { data } = await axios.get(
+                route('hr.jobs.screening-progress', jobId)
+            );
+            screeningModal.value.completed = data.completed;
+            screeningModal.value.total = data.total;
+            screeningModal.value.fileName = data.current_file || initialLabel;
+            screeningModal.value.percentage = Math.max(
+                screeningModal.value.percentage,
+                data.percentage
+            );
+
+            if (data.is_done) {
+                screeningModal.value.percentage = 100;
+                stopPolling();
+                setTimeout(() => {
+                    screeningModal.value.show = false;
+                    router.reload({ preserveScroll: true });
+                }, 700);
+            }
+        } catch {
+            // Keep polling silently on transient network hiccup
+        }
+    }, 1200);
+};
 
 const pendingInJob = computed(() =>
     (props.candidates || []).filter((c) => c.parsing_status === 'pending').length
@@ -90,13 +147,25 @@ const handleBatchFiles = (files) => {
 };
 
 const runBatchScreening = (mode = 'pending') => {
-    if (!props.selectedJob) return;
+    if (!props.selectedJob || isBatchScreening.value) return;
+
     isBatchScreening.value = true;
+    const label =
+        mode === 'all'
+            ? `${props.selectedJob.title} — Full Re-Screening`
+            : `${props.selectedJob.title} — Batch Screening`;
+
+    startProgressPolling(props.selectedJob.id, label);
+
     router.post(
         route('hr.jobs.run-screening', props.selectedJob.id),
         { mode },
         {
             preserveScroll: true,
+            onError: () => {
+                stopPolling();
+                screeningModal.value.show = false;
+            },
             onFinish: () => {
                 isBatchScreening.value = false;
             },
@@ -547,6 +616,16 @@ const openInspector = async (candidate) => {
         <CreateJobModal
             :show="showCreateModal"
             @close="showCreateModal = false"
+        />
+
+        <ScreeningProgressModal
+            :show="screeningModal.show"
+            :job-title="selectedJob?.title || 'Job Role'"
+            :file-name="screeningModal.fileName"
+            :percentage="screeningModal.percentage"
+            :completed-count="screeningModal.completed"
+            :total-count="screeningModal.total"
+            :skills-count="selectedJob?.required_skills?.length || 5"
         />
     </AuthenticatedLayout>
 </template>

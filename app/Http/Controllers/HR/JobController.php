@@ -150,6 +150,50 @@ class JobController extends Controller
     }
 
     /**
+     * Live JSON progress endpoint polled by ScreeningProgressModal.vue
+     */
+    public function screeningProgress(JobListing $job)
+    {
+        $total = $job->applications()->count();
+
+        $completed = $job->applications()
+            ->whereHas('parsedCv', fn ($q) => $q->whereIn('parsing_status', ['completed', 'failed']))
+            ->count();
+
+        $failed = $job->applications()
+            ->whereHas('parsedCv', fn ($q) => $q->where('parsing_status', 'failed'))
+            ->count();
+
+        $activeApp = $job->applications()
+            ->with(['user', 'parsedCv'])
+            ->where(function ($q) {
+                $q->whereHas('parsedCv', fn ($p) => $p->where('parsing_status', 'pending'))
+                  ->orWhereDoesntHave('parsedCv');
+            })
+            ->oldest('id')
+            ->first()
+            ?? $job->applications()->with(['user', 'parsedCv'])->latest('updated_at')->first();
+
+        $ext = $activeApp?->resume_path ? pathinfo($activeApp->resume_path, PATHINFO_EXTENSION) : 'pdf';
+        $currentFile = $activeApp
+            ? Str::slug($activeApp->user?->name ?? 'candidate', '_') . '.' . ($ext ?: 'pdf')
+            : 'Candidate_Batch.pdf';
+
+        $percentage = $total > 0 ? (int) round(($completed / $total) * 100) : 100;
+
+        return response()->json([
+            'total'        => $total,
+            'completed'    => $completed,
+            'failed'       => $failed,
+            'pending'      => max(0, $total - $completed),
+            'percentage'   => $percentage,
+            'is_done'      => $total === 0 || $completed >= $total,
+            'current_file' => $currentFile,
+            'current_user' => $activeApp?->user?->name ?? 'Candidate Batch',
+        ]);
+    }
+
+    /**
      * Saved Talent Pool Vault (HR/TalentPool/Index)
      */
     public function talentPool()
@@ -279,6 +323,15 @@ class JobController extends Controller
 
         if ($applications->isEmpty()) {
             return back()->with('success', 'All CVs for this vacancy have already been screened.');
+        }
+
+        // If re-screening all, reset parsing_status to pending first so live progress polling tracks 0% -> 100%
+        if ($mode === 'all') {
+            foreach ($applications as $app) {
+                if ($app->parsedCv) {
+                    $app->parsedCv->update(['parsing_status' => 'pending']);
+                }
+            }
         }
 
         if ($applications->count() > 25) {
