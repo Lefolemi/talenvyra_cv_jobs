@@ -1,4 +1,5 @@
 <script setup>
+import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -26,10 +27,8 @@ const submit = () => {
         <header class="bg-brand-primary text-white shadow-md">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
                 <Link href="/" class="flex items-center gap-3 group">
-                    <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-white/20 transition">
-                        <svg class="w-6 h-6 text-brand-secondary" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-5l-4 2.25v-2.5l4-2.25V4.5l5 3v9l-5 2.25z"/>
-                        </svg>
+                    <div class="w-10 h-10 rounded-full bg-white/10 p-1.5 flex items-center justify-center group-hover:bg-white/20 transition">
+                        <ApplicationLogo class="h-full w-full" />
                     </div>
                     <span class="text-2xl font-black tracking-wider text-white">TALENVYRA</span>
                 </Link>
@@ -49,7 +48,6 @@ const submit = () => {
         <!-- Main Form Card Container -->
         <main class="flex-grow flex items-center justify-center p-4 sm:p-6 my-8">
             <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200/80 p-8 sm:p-10">
-                
                 <!-- Card Title & Subtitle -->
                 <div class="mb-8 text-center sm:text-left">
                     <h1 class="text-2xl sm:text-3xl font-black text-brand-primary tracking-tight">
