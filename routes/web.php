@@ -69,6 +69,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/talent-pool', [JobController::class, 'talentPool'])
             ->name('talent-pool');
 
+        // Transactional Reports, CSV Import, & CSV/PDF Exports
+        Route::get('/reports', [JobController::class, 'reports'])
+            ->name('reports');
+        Route::get('/reports/export/csv', [JobController::class, 'exportReportCsv'])
+            ->name('reports.export.csv');
+        Route::get('/reports/export/pdf', [JobController::class, 'exportReportPdf'])
+            ->name('reports.export.pdf');
+        Route::post('/reports/import', [JobController::class, 'importApplicationsCsv'])
+            ->name('reports.import');
+
         Route::post('/jobs', [JobController::class, 'store'])
             ->name('jobs.store');
         Route::post('/jobs/{job}/upload-cvs', [JobController::class, 'uploadCvs'])

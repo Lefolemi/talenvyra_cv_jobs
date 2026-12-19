@@ -90,6 +90,65 @@ class JobController extends Controller
             ->orderByDesc('applications_count')
             ->first();
 
+        // Chart 1: AI Score Distribution Histogram
+        $scoreDistribution = [
+            [
+                'label' => '<50%',
+                'count' => JobApplication::where('match_score', '>', 0)->where('match_score', '<', 50)->count(),
+            ],
+            [
+                'label' => '50–59%',
+                'count' => JobApplication::whereBetween('match_score', [50, 59.99])->count(),
+            ],
+            [
+                'label' => '60–69%',
+                'count' => JobApplication::whereBetween('match_score', [60, 69.99])->count(),
+            ],
+            [
+                'label' => '70–84%',
+                'count' => JobApplication::whereBetween('match_score', [70, 84.99])->count(),
+            ],
+            [
+                'label' => '85–100%',
+                'count' => JobApplication::where('match_score', '>=', 85)->count(),
+            ],
+        ];
+
+        // Chart 2: 7-Day Intake vs. Qualified Velocity
+        $dailyTrend = collect(range(6, 0))->map(function ($daysAgo) {
+            $date = now()->subDays($daysAgo);
+
+            return [
+                'date'      => $date->format('d M'),
+                'total'     => JobApplication::whereDate('created_at', $date)->count(),
+                'qualified' => JobApplication::whereDate('created_at', $date)->where('match_score', '>=', 70)->count(),
+            ];
+        })->values();
+
+        // Chart 3: Screening Outcome Donut Breakdown
+        $outcomes = [
+            [
+                'label' => 'High-Fit (≥70%)',
+                'count' => $highFitCount,
+                'color' => '#10b981',
+            ],
+            [
+                'label' => 'Screened (<70%)',
+                'count' => max(0, $screenedTotal - $highFitCount),
+                'color' => '#6366f1',
+            ],
+            [
+                'label' => 'Pending Queue',
+                'count' => $pendingScreening,
+                'color' => '#f59e0b',
+            ],
+            [
+                'label' => 'Rejected / Pool',
+                'count' => $pipeline['rejected'],
+                'color' => '#cbd5e1',
+            ],
+        ];
+
         return Inertia::render('HR/Dashboard', [
             'kpis' => [
                 'open_roles'        => $totalOpenRoles,
@@ -108,6 +167,11 @@ class JobController extends Controller
                 'processed_rate'  => $processedRate,
                 'top_department'  => $topDepartment?->department ?? 'Engineering',
                 'top_dept_count'  => $topDepartment?->applications_count ?? 0,
+            ],
+            'charts'           => [
+                'score_distribution' => $scoreDistribution,
+                'daily_trend'        => $dailyTrend,
+                'outcomes'           => $outcomes,
             ],
         ]);
     }

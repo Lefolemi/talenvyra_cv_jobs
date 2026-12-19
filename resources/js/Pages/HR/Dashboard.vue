@@ -1,8 +1,11 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import CreateJobModal from '@/Components/CreateJobModal.vue';
+import MatchDistributionChart from '@/Components/MatchDistributionChart.vue';
+import ApplicationTrendChart from '@/Components/ApplicationTrendChart.vue';
+import CandidateBreakdownDonut from '@/Components/CandidateBreakdownDonut.vue';
 
 const props = defineProps({
     kpis: { type: Object, required: true },
@@ -10,6 +13,7 @@ const props = defineProps({
     recentApplicants: { type: Array, default: () => [] },
     tasks: { type: Array, default: () => [] },
     insights: { type: Object, required: true },
+    charts: { type: Object, default: () => ({}) },
 });
 
 const showCreateModal = ref(false);
@@ -25,6 +29,27 @@ const initials = (name) =>
         .slice(0, 2)
         .map((n) => n[0]?.toUpperCase())
         .join('');
+
+// Derive Donut segments from props.charts.outcomes OR existing pipeline/kpis data
+const outcomeSegments = computed(() => {
+    if (props.charts?.outcomes?.length) {
+        return props.charts.outcomes;
+    }
+    const matched = props.kpis?.high_fit_count ?? 0;
+    const pending = props.kpis?.pending_screening ?? 0;
+    const screened = Math.max(0, (props.pipeline?.screening ?? 0) - matched);
+    const rejected = Math.max(
+        0,
+        (props.pipeline?.applied ?? 0) - matched - pending - screened
+    );
+
+    return [
+        { label: 'High-Fit Matched', count: matched, color: '#10b981' },
+        { label: 'AI Screened', count: screened, color: '#6366f1' },
+        { label: 'Pending Queue', count: pending, color: '#f59e0b' },
+        { label: 'Filtered Out', count: rejected, color: '#cbd5e1' },
+    ];
+});
 </script>
 
 <template>
@@ -36,15 +61,26 @@ const initials = (name) =>
                 <!-- Header Row -->
                 <div class="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 class="text-2xl sm:text-3xl font-black text-brand-primary tracking-tight">
-                            Recruitment Dashboard
-                        </h1>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                            Track applicants, monitor AI screening pipelines, and optimize hiring workflows.
+                        <div class="flex items-center gap-2.5">
+                            <h1 class="text-2xl sm:text-3xl font-black text-brand-primary tracking-tight">
+                                Recruitment Intelligence
+                            </h1>
+                            <span class="rounded-full bg-emerald-50 border border-emerald-200/70 px-3 py-0.5 text-[11px] font-bold text-emerald-700">
+                                MPNet 768-dim Active
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                            Real-time AI screening analytics, candidate match distributions, and hiring pipeline velocity.
                         </p>
                     </div>
 
                     <div class="flex flex-wrap items-center gap-3">
+                        <Link
+                            :href="route('hr.talent-pool')"
+                            class="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition"
+                        >
+                            Talent Pool
+                        </Link>
                         <Link
                             :href="route('hr.screening')"
                             class="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 shadow-sm hover:bg-slate-50 transition"
@@ -60,7 +96,7 @@ const initials = (name) =>
                     </div>
                 </div>
 
-                <!-- Top 4 KPI Cards (Matches Screenshot Layout) -->
+                <!-- Top 4 KPI Cards -->
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
                         <div class="flex items-center justify-between">
@@ -71,7 +107,7 @@ const initials = (name) =>
                         </div>
                         <div class="mt-3 text-3xl font-black text-brand-primary">{{ kpis.open_roles }}</div>
                         <div class="mt-1 text-xs font-semibold text-emerald-600">
-                            +{{ kpis.roles_this_week }} this week
+                            +{{ kpis.roles_this_week }} added this week
                         </div>
                     </div>
 
@@ -84,99 +120,113 @@ const initials = (name) =>
                         </div>
                         <div class="mt-3 text-3xl font-black text-brand-primary">{{ kpis.new_applicants }}</div>
                         <div class="mt-1 text-xs font-semibold text-emerald-600">
-                            +{{ kpis.applicants_today }} today
+                            +{{ kpis.applicants_today }} received today
                         </div>
                     </div>
 
                     <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-semibold text-slate-500">Pending AI Screening</span>
-                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-teal-50 text-teal-600 text-xs font-bold">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-amber-50 text-amber-600 text-xs font-bold">
                                 ●
                             </span>
                         </div>
                         <div class="mt-3 text-3xl font-black text-brand-primary">{{ kpis.pending_screening }}</div>
                         <div class="mt-1 text-xs font-semibold text-amber-600">
-                            Awaiting batch MPNet run
+                            In background queue worker
                         </div>
                     </div>
 
                     <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-semibold text-slate-500">High-Fit Matches (≥70%)</span>
-                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-amber-50 text-amber-600 text-xs font-bold">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 text-xs font-bold">
                                 ●
                             </span>
                         </div>
                         <div class="mt-3 text-3xl font-black text-brand-primary">{{ kpis.high_fit_count }}</div>
                         <div class="mt-1 text-xs font-semibold text-emerald-600">
-                            Qualified by hybrid engine
+                            {{ insights.qualified_rate }}% qualification rate
                         </div>
                     </div>
                 </div>
 
-                <!-- Main Two-Column Grid -->
+                <!-- Visual Analytics Row: Area Trend Chart + Score Histogram -->
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                    <!-- Left Column: Recruitment Pipeline & Recent Applicants -->
+                    <div class="lg:col-span-7">
+                        <ApplicationTrendChart :series="charts.daily_trend || []" />
+                    </div>
+                    <div class="lg:col-span-5">
+                        <MatchDistributionChart :buckets="charts.score_distribution || []" />
+                    </div>
+                </div>
+
+                <!-- Main Operational Grid -->
+                <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                    <!-- Left 8 Cols: Pipeline Funnel + Recent Screened Candidates -->
                     <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm lg:col-span-8 space-y-6">
                         <div class="flex items-center justify-between">
                             <div>
-                                <h2 class="text-lg font-extrabold text-brand-primary">Recruitment Pipeline</h2>
+                                <h2 class="text-lg font-extrabold text-brand-primary">Recruitment Pipeline Funnel</h2>
                                 <p class="text-xs text-slate-500">
-                                    {{ pipeline.applied }} active candidates across {{ kpis.open_roles }} open roles
+                                    Stage-by-stage conversion across {{ kpis.open_roles }} active positions
                                 </p>
                             </div>
-                            <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                                Live Database Sync
+                            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
+                                Avg Match: {{ insights.avg_match_score }}%
                             </span>
                         </div>
 
-                        <!-- 4 Stage Progress Bars -->
-                        <div class="grid grid-cols-2 gap-4 sm:grid-cols-4 border-b border-slate-100 pb-6">
-                            <div>
-                                <div class="flex items-center justify-between text-xs mb-1.5">
-                                    <span class="text-slate-500 font-medium">Applied</span>
-                                    <span class="font-extrabold text-brand-primary">{{ pipeline.applied }}</span>
+                        <!-- 4 Stage Conversion Cards -->
+                        <div class="grid grid-cols-2 gap-3.5 sm:grid-cols-4 border-b border-slate-100 pb-6">
+                            <div class="rounded-2xl bg-slate-50/90 p-3.5">
+                                <div class="text-[11px] font-semibold text-slate-500">1. Applied</div>
+                                <div class="mt-1 flex items-baseline justify-between">
+                                    <span class="text-xl font-black text-brand-primary">{{ pipeline.applied }}</span>
+                                    <span class="text-[11px] font-bold text-slate-400">100%</span>
                                 </div>
-                                <div class="h-2 w-full rounded-full bg-slate-100">
-                                    <div class="h-2 rounded-full bg-brand-secondary" style="width: 100%"></div>
+                                <div class="mt-2 h-1.5 w-full rounded-full bg-slate-200">
+                                    <div class="h-1.5 rounded-full bg-brand-secondary" style="width: 100%"></div>
                                 </div>
                             </div>
 
-                            <div>
-                                <div class="flex items-center justify-between text-xs mb-1.5">
-                                    <span class="text-slate-500 font-medium">AI Screened</span>
-                                    <span class="font-extrabold text-brand-primary">{{ pipeline.screening }}</span>
+                            <div class="rounded-2xl bg-slate-50/90 p-3.5">
+                                <div class="text-[11px] font-semibold text-slate-500">2. AI Screened</div>
+                                <div class="mt-1 flex items-baseline justify-between">
+                                    <span class="text-xl font-black text-brand-primary">{{ pipeline.screening }}</span>
+                                    <span class="text-[11px] font-bold text-indigo-600">{{ pct(pipeline.screening, pipeline.applied) }}</span>
                                 </div>
-                                <div class="h-2 w-full rounded-full bg-slate-100">
+                                <div class="mt-2 h-1.5 w-full rounded-full bg-slate-200">
                                     <div
-                                        class="h-2 rounded-full bg-brand-tertiary"
+                                        class="h-1.5 rounded-full bg-brand-tertiary"
                                         :style="{ width: pct(pipeline.screening, pipeline.applied) }"
                                     ></div>
                                 </div>
                             </div>
 
-                            <div>
-                                <div class="flex items-center justify-between text-xs mb-1.5">
-                                    <span class="text-slate-500 font-medium">Interview</span>
-                                    <span class="font-extrabold text-brand-primary">{{ pipeline.interview }}</span>
+                            <div class="rounded-2xl bg-slate-50/90 p-3.5">
+                                <div class="text-[11px] font-semibold text-slate-500">3. Shortlisted</div>
+                                <div class="mt-1 flex items-baseline justify-between">
+                                    <span class="text-xl font-black text-brand-primary">{{ pipeline.interview }}</span>
+                                    <span class="text-[11px] font-bold text-brand-primary">{{ pct(pipeline.interview, pipeline.applied) }}</span>
                                 </div>
-                                <div class="h-2 w-full rounded-full bg-slate-100">
+                                <div class="mt-2 h-1.5 w-full rounded-full bg-slate-200">
                                     <div
-                                        class="h-2 rounded-full bg-brand-primary"
+                                        class="h-1.5 rounded-full bg-brand-primary"
                                         :style="{ width: pct(pipeline.interview, pipeline.applied) }"
                                     ></div>
                                 </div>
                             </div>
 
-                            <div>
-                                <div class="flex items-center justify-between text-xs mb-1.5">
-                                    <span class="text-slate-500 font-medium">Accepted</span>
-                                    <span class="font-extrabold text-brand-primary">{{ pipeline.hired }}</span>
+                            <div class="rounded-2xl bg-emerald-50/60 p-3.5">
+                                <div class="text-[11px] font-semibold text-emerald-700">4. Accepted</div>
+                                <div class="mt-1 flex items-baseline justify-between">
+                                    <span class="text-xl font-black text-emerald-800">{{ pipeline.hired }}</span>
+                                    <span class="text-[11px] font-bold text-emerald-700">{{ pct(pipeline.hired, pipeline.applied) }}</span>
                                 </div>
-                                <div class="h-2 w-full rounded-full bg-slate-100">
+                                <div class="mt-2 h-1.5 w-full rounded-full bg-emerald-200/70">
                                     <div
-                                        class="h-2 rounded-full bg-emerald-500"
+                                        class="h-1.5 rounded-full bg-emerald-500"
                                         :style="{ width: pct(pipeline.hired, pipeline.applied) }"
                                     ></div>
                                 </div>
@@ -186,21 +236,21 @@ const initials = (name) =>
                         <!-- Recent Applicants List -->
                         <div>
                             <div class="flex items-center justify-between mb-4">
-                                <h3 class="text-sm font-extrabold text-brand-primary">Recent Applicants</h3>
+                                <h3 class="text-sm font-extrabold text-brand-primary">Latest Screened Candidates</h3>
                                 <Link
                                     :href="route('hr.screening')"
                                     class="text-xs font-bold text-slate-500 hover:text-brand-primary"
                                 >
-                                    View all →
+                                    View all rankings →
                                 </Link>
                             </div>
 
-                            <div v-if="recentApplicants.length" class="space-y-3">
+                            <div v-if="recentApplicants.length" class="space-y-2.5">
                                 <Link
                                     v-for="app in recentApplicants"
                                     :key="app.id"
                                     :href="route('hr.screening', { job_id: app.job_id })"
-                                    class="flex items-center justify-between rounded-2xl bg-slate-50/80 px-4 py-3.5 hover:bg-slate-100/80 transition"
+                                    class="flex items-center justify-between rounded-2xl bg-slate-50/80 px-4 py-3 hover:bg-slate-100/80 transition"
                                 >
                                     <div class="flex items-center gap-3.5">
                                         <div class="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 text-xs font-extrabold text-brand-primary">
@@ -213,7 +263,14 @@ const initials = (name) =>
                                     </div>
 
                                     <div class="flex items-center gap-3">
-                                        <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                                        <span
+                                            class="rounded-full px-3 py-1 text-xs font-bold"
+                                            :class="
+                                                app.match_score >= 70
+                                                    ? 'bg-emerald-50 text-emerald-700'
+                                                    : 'bg-slate-200/70 text-slate-700'
+                                            "
+                                        >
                                             {{ app.match_score > 0 ? `${app.match_score}% • ` : '' }}{{ app.status_label }}
                                         </span>
                                         <span class="hidden sm:inline text-xs text-slate-400">
@@ -229,13 +286,15 @@ const initials = (name) =>
                         </div>
                     </div>
 
-                    <!-- Right Column: Tasks & Hiring Insights -->
+                    <!-- Right 4 Cols: Donut Chart + Screening Queue + Top Department -->
                     <div class="space-y-6 lg:col-span-4">
-                        <!-- Tasks Card -->
+                        <CandidateBreakdownDonut :segments="outcomeSegments" />
+
+                        <!-- Screening Queue Card -->
                         <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-4">
                             <div class="flex items-center justify-between">
-                                <h2 class="text-base font-extrabold text-brand-primary">Screening Queue</h2>
-                                <span class="text-xs font-semibold text-slate-400">
+                                <h2 class="text-base font-extrabold text-brand-primary">Action Queue</h2>
+                                <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
                                     {{ tasks.length }} active
                                 </span>
                             </div>
@@ -247,67 +306,24 @@ const initials = (name) =>
                                     :href="route('hr.screening', { job_id: task.job_id })"
                                     class="flex items-start gap-3 rounded-2xl bg-slate-50 p-3.5 hover:bg-slate-100 transition"
                                 >
-                                    <span class="mt-0.5 h-4 w-4 rounded border border-slate-300 bg-white shrink-0"></span>
+                                    <span class="mt-0.5 h-2.5 w-2.5 rounded-full bg-amber-500 shrink-0"></span>
                                     <div>
                                         <div class="text-xs font-bold text-brand-primary">{{ task.title }}</div>
                                         <div class="text-[11px] text-slate-500 mt-0.5">{{ task.meta }}</div>
                                     </div>
                                 </Link>
                             </div>
-                            <div v-else class="rounded-2xl bg-slate-50 p-4 text-xs text-slate-500">
-                                All incoming CVs have been screened by MPNet.
-                            </div>
-                        </div>
-
-                        <!-- Hiring Insights Card -->
-                        <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-5">
-                            <h2 class="text-base font-extrabold text-brand-primary">Hiring Insights</h2>
-
-                            <div class="space-y-4">
-                                <div>
-                                    <div class="flex justify-between text-xs mb-1">
-                                        <span class="text-slate-500">Average AI Match Score</span>
-                                        <span class="font-extrabold text-brand-primary">{{ insights.avg_match_score }}%</span>
-                                    </div>
-                                    <div class="h-2 w-full rounded-full bg-slate-100">
-                                        <div
-                                            class="h-2 rounded-full bg-brand-secondary"
-                                            :style="{ width: `${Math.min(100, insights.avg_match_score)}%` }"
-                                        ></div>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <div class="flex justify-between text-xs mb-1">
-                                        <span class="text-slate-500">High-Fit Qualification Rate</span>
-                                        <span class="font-extrabold text-brand-primary">{{ insights.qualified_rate }}%</span>
-                                    </div>
-                                    <div class="h-2 w-full rounded-full bg-slate-100">
-                                        <div
-                                            class="h-2 rounded-full bg-brand-tertiary"
-                                            :style="{ width: `${Math.min(100, insights.qualified_rate)}%` }"
-                                        ></div>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <div class="flex justify-between text-xs mb-1">
-                                        <span class="text-slate-500">Decision Completion Rate</span>
-                                        <span class="font-extrabold text-brand-primary">{{ insights.processed_rate }}%</span>
-                                    </div>
-                                    <div class="h-2 w-full rounded-full bg-slate-100">
-                                        <div
-                                            class="h-2 rounded-full bg-brand-primary"
-                                            :style="{ width: `${Math.min(100, insights.processed_rate)}%` }"
-                                        ></div>
-                                    </div>
-                                </div>
+                            <div v-else class="rounded-2xl bg-emerald-50/70 p-4 text-xs font-medium text-emerald-800">
+                                All incoming CVs have been processed by MPNet.
                             </div>
 
-                            <div class="rounded-2xl bg-slate-50 p-4">
-                                <div class="text-xs font-extrabold text-brand-primary">Top Active Department</div>
+                            <div class="rounded-2xl bg-slate-50 p-4 border border-slate-100">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-extrabold text-brand-primary">Top Active Department</span>
+                                    <span class="font-bold text-indigo-600">{{ insights.top_dept_count }} CVs</span>
+                                </div>
                                 <p class="mt-1 text-xs text-slate-500">
-                                    <strong>{{ insights.top_department }}</strong> leads with {{ insights.top_dept_count }} total applications received.
+                                    <strong>{{ insights.top_department }}</strong> leads overall candidate volume, with a <strong>{{ insights.processed_rate }}%</strong> review completion rate.
                                 </p>
                             </div>
                         </div>
