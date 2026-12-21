@@ -4,6 +4,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Applicant\ApplicationController;
 use App\Http\Controllers\Applicant\DashboardController as ApplicantDashboardController;
 use App\Http\Controllers\HR\JobController;
+use App\Http\Controllers\HR\ReportController;
 use App\Http\Controllers\HR\TeamController;
 use App\Models\JobListing;
 use Illuminate\Foundation\Application;
@@ -77,13 +78,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('team.update-role');
 
         // Transactional Reports, CSV Import, & CSV/PDF Exports
-        Route::get('/reports', [JobController::class, 'reports'])
+        Route::get('/reports', [ReportController::class, 'index'])
             ->name('reports');
-        Route::get('/reports/export/csv', [JobController::class, 'exportReportCsv'])
+        Route::get('/reports/export/csv', [ReportController::class, 'exportCsv'])
             ->name('reports.export.csv');
-        Route::get('/reports/export/pdf', [JobController::class, 'exportReportPdf'])
+        Route::get('/reports/export/pdf', [ReportController::class, 'exportPdf'])
             ->name('reports.export.pdf');
-        Route::post('/reports/import', [JobController::class, 'importApplicationsCsv'])
+        Route::post('/reports/import', [ReportController::class, 'importCsv'])
             ->name('reports.import');
 
         Route::post('/jobs', [JobController::class, 'store'])
