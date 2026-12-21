@@ -4,6 +4,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Applicant\ApplicationController;
 use App\Http\Controllers\Applicant\DashboardController as ApplicantDashboardController;
 use App\Http\Controllers\HR\JobController;
+use App\Http\Controllers\HR\TeamController;
 use App\Models\JobListing;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -68,6 +69,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('screening');
         Route::get('/talent-pool', [JobController::class, 'talentPool'])
             ->name('talent-pool');
+
+        // HR Team & Role Management
+        Route::get('/team', [TeamController::class, 'index'])
+            ->name('team');
+        Route::patch('/team/{user}/role', [TeamController::class, 'updateRole'])
+            ->name('team.update-role');
 
         // Transactional Reports, CSV Import, & CSV/PDF Exports
         Route::get('/reports', [JobController::class, 'reports'])

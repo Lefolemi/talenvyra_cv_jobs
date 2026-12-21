@@ -83,6 +83,15 @@ const homeRoute = computed(() => {
                             >
                                 Talent Pool
                             </Link>
+                            <Link
+                                :href="route('hr.team')"
+                                :class="route().current('hr.team')
+                                    ? 'bg-white/15 text-white'
+                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'"
+                                class="rounded-full px-4 py-2 text-xs font-bold transition"
+                            >
+                                Team &amp; Roles
+                            </Link>
                         </div>
 
                         <!-- Applicant Navigation Links -->
@@ -176,6 +185,9 @@ const homeRoute = computed(() => {
                     </Link>
                     <Link :href="route('hr.talent-pool')" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
                         Talent Pool
+                    </Link>
+                    <Link :href="route('hr.team')" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
+                        Team &amp; Roles
                     </Link>
                 </div>
                 <div v-else class="space-y-1 px-4 pb-3 pt-2">
