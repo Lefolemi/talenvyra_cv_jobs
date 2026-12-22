@@ -40,102 +40,106 @@ const homeRoute = computed(() => {
 </script>
 
 <template>
-    <div class="min-h-screen bg-brand-light text-slate-800 font-sans antialiased">
-        <!-- Top Brand Navigation -->
-        <nav class="sticky top-0 z-30 bg-brand-primary text-white shadow-md">
+    <div class="min-h-screen bg-brand-light font-sans text-slate-800 antialiased">
+        <!-- Top Brand Navigation (Matches Official Site) -->
+        <nav class="sticky top-0 z-30 border-b border-slate-200/80 bg-white">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="flex h-20 items-center justify-between">
-                    <!-- Brand & Navigation -->
-                    <div class="flex items-center gap-3">
-                        <Link :href="homeRoute" class="flex items-center gap-3">
-                            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 p-1.5">
-                                <ApplicationLogo class="h-full w-full" />
-                            </div>
-                            <span class="text-2xl font-black tracking-wider text-white">TALENVYRA</span>
-                        </Link>
+                    <!-- Brand Logo & Two-Tone Wordmark -->
+                    <Link :href="homeRoute" class="flex items-center gap-3">
+                        <div class="flex h-9 w-9 items-center justify-center">
+                            <ApplicationLogo class="h-full w-full" />
+                        </div>
+                        <span class="text-xl font-black tracking-wide">
+                            <span class="text-brand-primary">TALEN</span><span class="text-brand-secondary">VYRA</span>
+                        </span>
+                    </Link>
 
+                    <!-- Right-Aligned Navigation Links & User Menu -->
+                    <div class="hidden sm:flex sm:items-center sm:gap-7">
                         <!-- HR Navigation Links -->
-                        <div v-if="isHr" class="hidden sm:ms-8 sm:flex sm:items-center sm:space-x-2">
+                        <template v-if="isHr">
                             <Link
                                 :href="route('hr.dashboard')"
                                 :class="route().current('hr.dashboard')
-                                    ? 'bg-white/15 text-white'
-                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'"
-                                class="rounded-full px-4 py-2 text-xs font-bold transition"
+                                    ? 'border-b-2 border-brand-primary text-brand-primary'
+                                    : 'border-b-2 border-transparent text-slate-500 hover:text-brand-primary'"
+                                class="pb-1 text-sm font-semibold transition"
                             >
                                 Dashboard
                             </Link>
                             <Link
                                 :href="route('hr.screening')"
                                 :class="route().current('hr.screening')
-                                    ? 'bg-white/15 text-white'
-                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'"
-                                class="rounded-full px-4 py-2 text-xs font-bold transition"
+                                    ? 'border-b-2 border-brand-primary text-brand-primary'
+                                    : 'border-b-2 border-transparent text-slate-500 hover:text-brand-primary'"
+                                class="pb-1 text-sm font-semibold transition"
                             >
                                 AI CV Screening
                             </Link>
                             <Link
                                 :href="route('hr.talent-pool')"
                                 :class="route().current('hr.talent-pool')
-                                    ? 'bg-white/15 text-white'
-                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'"
-                                class="rounded-full px-4 py-2 text-xs font-bold transition"
+                                    ? 'border-b-2 border-brand-primary text-brand-primary'
+                                    : 'border-b-2 border-transparent text-slate-500 hover:text-brand-primary'"
+                                class="pb-1 text-sm font-semibold transition"
                             >
                                 Talent Pool
                             </Link>
                             <Link
                                 :href="route('hr.reports')"
                                 :class="route().current('hr.reports')
-                                    ? 'bg-white/15 text-white'
-                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'"
-                                class="rounded-full px-4 py-2 text-xs font-bold transition"
+                                    ? 'border-b-2 border-brand-primary text-brand-primary'
+                                    : 'border-b-2 border-transparent text-slate-500 hover:text-brand-primary'"
+                                class="pb-1 text-sm font-semibold transition"
                             >
                                 Reports
                             </Link>
                             <Link
                                 :href="route('hr.team')"
                                 :class="route().current('hr.team')
-                                    ? 'bg-white/15 text-white'
-                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'"
-                                class="rounded-full px-4 py-2 text-xs font-bold transition"
+                                    ? 'border-b-2 border-brand-primary text-brand-primary'
+                                    : 'border-b-2 border-transparent text-slate-500 hover:text-brand-primary'"
+                                class="pb-1 text-sm font-semibold transition"
                             >
                                 Team &amp; Roles
                             </Link>
-                        </div>
+                        </template>
 
                         <!-- Applicant Navigation Links -->
-                        <div v-else class="hidden sm:ms-8 sm:flex sm:items-center sm:space-x-2">
+                        <template v-else>
                             <Link
                                 :href="applicantJobsRoute"
                                 :class="route().current('applicant.jobs') || route().current('applicant.dashboard') || route().current('dashboard')
-                                    ? 'bg-white/15 text-white'
-                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'"
-                                class="rounded-full px-4 py-2 text-xs font-bold transition"
+                                    ? 'border-b-2 border-brand-primary text-brand-primary'
+                                    : 'border-b-2 border-transparent text-slate-500 hover:text-brand-primary'"
+                                class="pb-1 text-sm font-semibold transition"
                             >
                                 Career Portal
                             </Link>
                             <Link
                                 :href="applicantApplicationsRoute"
                                 :class="route().current('applicant.applications')
-                                    ? 'bg-white/15 text-white'
-                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'"
-                                class="rounded-full px-4 py-2 text-xs font-bold transition"
+                                    ? 'border-b-2 border-brand-primary text-brand-primary'
+                                    : 'border-b-2 border-transparent text-slate-500 hover:text-brand-primary'"
+                                class="pb-1 text-sm font-semibold transition"
                             >
                                 My Applications
                             </Link>
-                        </div>
-                    </div>
+                        </template>
 
-                    <!-- Right User Menu -->
-                    <div class="hidden sm:ms-6 sm:flex sm:items-center gap-3">
+                        <!-- Divider -->
+                        <div class="h-5 w-px bg-slate-200" />
+
+                        <!-- User Dropdown -->
                         <Dropdown align="right" width="48">
                             <template #trigger>
                                 <button
                                     type="button"
-                                    class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10 focus:outline-none"
+                                    class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100 focus:outline-none"
                                 >
                                     <span>{{ user?.name }}</span>
-                                    <svg class="h-4 w-4 text-slate-300" viewBox="0 0 20 20" fill="currentColor">
+                                    <svg class="h-4 w-4 text-slate-400" viewBox="0 0 20 20" fill="currentColor">
                                         <path
                                             fill-rule="evenodd"
                                             d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
@@ -160,7 +164,7 @@ const homeRoute = computed(() => {
                     <div class="-me-2 flex items-center sm:hidden">
                         <button
                             @click="showingNavigationDropdown = !showingNavigationDropdown"
-                            class="inline-flex items-center justify-center rounded-lg p-2 text-slate-200 transition hover:bg-white/10 hover:text-white focus:outline-none"
+                            class="inline-flex items-center justify-center rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-brand-primary focus:outline-none"
                         >
                             <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                 <path
@@ -184,43 +188,43 @@ const homeRoute = computed(() => {
             </div>
 
             <!-- Mobile Responsive Menu -->
-            <div :class="{ block: showingNavigationDropdown, hidden: !showingNavigationDropdown }" class="border-t border-white/10 bg-brand-primary sm:hidden">
+            <div :class="{ block: showingNavigationDropdown, hidden: !showingNavigationDropdown }" class="border-t border-slate-200 bg-white sm:hidden">
                 <div v-if="isHr" class="space-y-1 px-4 pb-3 pt-2">
-                    <Link :href="route('hr.dashboard')" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
+                    <Link :href="route('hr.dashboard')" class="block rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-primary">
                         Dashboard
                     </Link>
-                    <Link :href="route('hr.screening')" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
+                    <Link :href="route('hr.screening')" class="block rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-primary">
                         AI CV Screening
                     </Link>
-                    <Link :href="route('hr.talent-pool')" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
+                    <Link :href="route('hr.talent-pool')" class="block rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-primary">
                         Talent Pool
                     </Link>
-                    <Link :href="route('hr.reports')" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
+                    <Link :href="route('hr.reports')" class="block rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-primary">
                         Reports
                     </Link>
-                    <Link :href="route('hr.team')" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
+                    <Link :href="route('hr.team')" class="block rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-primary">
                         Team &amp; Roles
                     </Link>
                 </div>
                 <div v-else class="space-y-1 px-4 pb-3 pt-2">
-                    <Link :href="applicantJobsRoute" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
+                    <Link :href="applicantJobsRoute" class="block rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-primary">
                         Career Portal
                     </Link>
-                    <Link :href="applicantApplicationsRoute" class="block rounded-xl px-3 py-2 text-sm font-bold text-white hover:bg-white/10">
+                    <Link :href="applicantApplicationsRoute" class="block rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-primary">
                         My Applications
                     </Link>
                 </div>
 
-                <div class="border-t border-white/10 pb-3 pt-3">
+                <div class="border-t border-slate-200 pb-3 pt-3">
                     <div class="px-4">
-                        <div class="text-sm font-bold text-white">{{ user?.name }}</div>
-                        <div class="text-xs text-slate-300">{{ user?.email }}</div>
+                        <div class="text-sm font-bold text-brand-primary">{{ user?.name }}</div>
+                        <div class="text-xs text-slate-500">{{ user?.email }}</div>
                     </div>
                     <div class="mt-3 space-y-1 px-2">
-                        <ResponsiveNavLink :href="route('profile.edit')" class="!text-slate-200 hover:!bg-white/10">
+                        <ResponsiveNavLink :href="route('profile.edit')">
                             Profile Settings
                         </ResponsiveNavLink>
-                        <ResponsiveNavLink :href="route('logout')" method="post" as="button" class="!text-slate-200 hover:!bg-white/10">
+                        <ResponsiveNavLink :href="route('logout')" method="post" as="button">
                             Log Out
                         </ResponsiveNavLink>
                     </div>

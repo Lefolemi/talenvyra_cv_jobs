@@ -1,6 +1,15 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
+import {
+    FileBarChart2,
+    Upload,
+    Download,
+    Printer,
+    Filter,
+    RotateCcw,
+    FileSpreadsheet,
+} from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatCard from '@/Components/StatCard.vue';
 import AppButton from '@/Components/AppButton.vue';
@@ -73,11 +82,12 @@ const handleImportCsv = (event) => {
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 class="text-2xl font-black text-brand-primary tracking-tight">
-                        Recruitment Reports (Laporan)
+                    <h1 class="inline-flex items-center gap-2.5 text-2xl font-black tracking-tight text-brand-primary">
+                        <FileBarChart2 class="h-6 w-6 text-brand-primary" />
+                        <span>Recruitment Reports</span>
                     </h1>
                     <p class="mt-0.5 text-xs text-slate-500">
-                        Filtered transaction ledger, CSV/PDF exports, and historical CSV import.
+                        Filtered application records, CSV/PDF exports, and historical CSV import.
                     </p>
                 </div>
 
@@ -93,21 +103,25 @@ const handleImportCsv = (event) => {
                         variant="secondary"
                         :disabled="isImporting"
                         @click="fileInput?.click()"
+                        class="inline-flex items-center gap-1.5"
                     >
-                        {{ isImporting ? 'Importing...' : 'Import CSV' }}
+                        <Upload class="h-3.5 w-3.5" />
+                        <span>{{ isImporting ? 'Importing...' : 'Import CSV' }}</span>
                     </AppButton>
                     <a
                         :href="exportCsvUrl"
-                        class="rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-brand-primary shadow-sm transition hover:bg-slate-50"
+                        class="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-brand-primary shadow-sm transition hover:bg-slate-50"
                     >
-                        Export CSV
+                        <Download class="h-3.5 w-3.5" />
+                        <span>Export CSV</span>
                     </a>
                     <a
                         :href="exportPdfUrl"
                         target="_blank"
-                        class="rounded-full bg-brand-primary px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-110"
+                        class="inline-flex items-center gap-1.5 rounded-full bg-brand-primary px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-110"
                     >
-                        Print / PDF
+                        <Printer class="h-3.5 w-3.5" />
+                        <span>Print / PDF</span>
                     </a>
                 </div>
             </div>
@@ -117,8 +131,8 @@ const handleImportCsv = (event) => {
             <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
                 <!-- KPI Summary -->
                 <div class="grid grid-cols-2 gap-4 sm:grid-cols-5">
-                    <StatCard label="Total Transactions" :value="summary.total" />
-                    <StatCard label="AI Screened" :value="summary.screened" />
+                    <StatCard label="Total Applications" :value="summary.total" />
+                    <StatCard label="Evaluated" :value="summary.screened" />
                     <StatCard label="Avg Match Score" :value="`${summary.avg_score}%`" />
                     <StatCard label="Accepted / Hired" :value="summary.hired" accent="text-emerald-600" />
                     <StatCard label="Rejected / Archived" :value="summary.rejected" accent="text-rose-600" />
@@ -126,7 +140,7 @@ const handleImportCsv = (event) => {
 
                 <!-- Filters Bar -->
                 <div class="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-5 items-end">
+                    <div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-5">
                         <div>
                             <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">From Date</label>
                             <input
@@ -170,15 +184,17 @@ const handleImportCsv = (event) => {
                         <div class="flex gap-2">
                             <button
                                 @click="applyFilters"
-                                class="flex-1 rounded-xl bg-brand-secondary px-4 py-2 text-xs font-bold text-brand-primary transition hover:brightness-105"
+                                class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-secondary px-4 py-2 text-xs font-bold text-brand-primary transition hover:brightness-105"
                             >
-                                Filter
+                                <Filter class="h-3.5 w-3.5" />
+                                <span>Filter</span>
                             </button>
                             <button
                                 @click="resetFilters"
-                                class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                                title="Reset filters"
+                                class="inline-flex items-center justify-center rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
                             >
-                                Reset
+                                <RotateCcw class="h-3.5 w-3.5" />
                             </button>
                         </div>
                     </div>
@@ -187,11 +203,12 @@ const handleImportCsv = (event) => {
                 <!-- Ledger Table -->
                 <div class="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
                     <div class="border-b border-slate-200 bg-brand-light/60 px-6 py-4">
-                        <h2 class="text-base font-bold text-brand-primary">
-                            Transaction Ledger
+                        <h2 class="inline-flex items-center gap-2 text-base font-bold text-brand-primary">
+                            <FileSpreadsheet class="h-4 w-4" />
+                            <span>Application Ledger</span>
                         </h2>
                         <p class="text-xs text-slate-500">
-                            Showing {{ applications.length }} recorded application transaction(s).
+                            Showing {{ applications.length }} recorded application record(s).
                         </p>
                     </div>
 
@@ -209,7 +226,7 @@ const handleImportCsv = (event) => {
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 bg-white">
-                                <tr v-for="row in applications" :key="row.id" class="hover:bg-slate-50/80">
+                                <tr v-for="row in applications" :key="row.id" class="transition hover:bg-slate-50/80">
                                     <td class="px-5 py-3.5 text-xs font-bold text-slate-500">#{{ row.id }}</td>
                                     <td class="px-5 py-3.5">
                                         <div class="font-bold text-slate-900">{{ row.candidate_name }}</div>
@@ -237,7 +254,7 @@ const handleImportCsv = (event) => {
                     </div>
 
                     <div v-else class="p-12 text-center text-xs text-slate-500">
-                        No transactions match the selected report filters.
+                        No records match the selected report filters.
                     </div>
                 </div>
             </div>

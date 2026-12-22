@@ -1,6 +1,15 @@
 <script setup>
 import { ref, watch } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
+import {
+    ShieldCheck,
+    Search,
+    Users,
+    UserCog,
+    User,
+    Calendar,
+    Filter,
+} from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatCard from '@/Components/StatCard.vue';
 
@@ -56,8 +65,9 @@ const changeRole = (user, newRoleName) => {
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 class="text-2xl font-black text-brand-primary tracking-tight">
-                        Team &amp; Role Management
+                    <h1 class="inline-flex items-center gap-2.5 text-2xl font-black tracking-tight text-brand-primary">
+                        <UserCog class="h-6 w-6 text-brand-primary" />
+                        <span>Team &amp; Role Management</span>
                     </h1>
                     <p class="mt-0.5 text-xs text-slate-500">
                         Appoint HRD / Recruiters or manage account access levels across TALENVYRA.
@@ -81,36 +91,43 @@ const changeRole = (user, newRoleName) => {
 
                 <!-- Users Table Card -->
                 <div class="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
-                    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-brand-light/60 px-6 py-4">
+                    <div class="flex flex-col gap-4 border-b border-slate-200 bg-brand-light/60 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
                         <div>
-                            <h2 class="text-base font-bold text-brand-primary">
-                                Directory &amp; Permissions
+                            <h2 class="inline-flex items-center gap-2 text-base font-bold text-brand-primary">
+                                <Users class="h-4 w-4" />
+                                <span>Directory &amp; Permissions</span>
                             </h2>
                             <p class="text-xs text-slate-500">
                                 Showing {{ users.length }} account(s)
                             </p>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2.5">
-                            <input
-                                v-model="search"
-                                type="text"
-                                placeholder="Search name or email..."
-                                class="w-60 rounded-xl border-slate-300 bg-white py-2 px-3 text-xs text-slate-800 shadow-sm focus:border-brand-primary focus:ring-brand-primary"
-                            />
-                            <select
-                                v-model="roleFilter"
-                                class="rounded-xl border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-slate-700 shadow-sm focus:border-brand-primary focus:ring-brand-primary"
-                            >
-                                <option value="all">All Roles</option>
-                                <option
-                                    v-for="r in roles"
-                                    :key="r.id"
-                                    :value="r.name"
+                        <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                            <div class="relative w-full sm:w-60">
+                                <Search class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                                <input
+                                    v-model="search"
+                                    type="text"
+                                    placeholder="Search name or email..."
+                                    class="w-full rounded-xl border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-slate-800 shadow-sm focus:border-brand-primary focus:ring-brand-primary"
+                                />
+                            </div>
+                            <div class="relative">
+                                <Filter class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                                <select
+                                    v-model="roleFilter"
+                                    class="w-full rounded-xl border-slate-300 bg-white py-2 pl-8 pr-8 text-xs font-semibold text-slate-700 shadow-sm focus:border-brand-primary focus:ring-brand-primary sm:w-auto"
                                 >
-                                    {{ r.label }}
-                                </option>
-                            </select>
+                                    <option value="all">All Roles</option>
+                                    <option
+                                        v-for="r in roles"
+                                        :key="r.id"
+                                        :value="r.name"
+                                    >
+                                        {{ r.label }}
+                                    </option>
+                                </select>
+                            </div>
                         </div>
                     </div>
 
@@ -128,7 +145,7 @@ const changeRole = (user, newRoleName) => {
                                 <tr
                                     v-for="user in users"
                                     :key="user.id"
-                                    class="hover:bg-slate-50/80 transition"
+                                    class="transition hover:bg-slate-50/80"
                                 >
                                     <td class="px-6 py-4">
                                         <div class="flex items-center gap-2">
@@ -147,20 +164,25 @@ const changeRole = (user, newRoleName) => {
                                         <span
                                             :class="
                                                 isHrRole(user.role_name)
-                                                    ? 'bg-brand-secondary/20 text-brand-primary border border-brand-secondary/40'
-                                                    : 'bg-slate-100 text-slate-600 border border-slate-200'
+                                                    ? 'border border-brand-secondary/40 bg-brand-secondary/20 text-brand-primary'
+                                                    : 'border border-slate-200 bg-slate-100 text-slate-600'
                                             "
-                                            class="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold"
+                                            class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
                                         >
-                                            {{ user.role_label }}
+                                            <ShieldCheck v-if="isHrRole(user.role_name)" class="h-3.5 w-3.5" />
+                                            <User v-else class="h-3.5 w-3.5" />
+                                            <span>{{ user.role_label }}</span>
                                         </span>
                                     </td>
 
                                     <td class="px-6 py-4 text-xs text-slate-500">
-                                        {{ user.joined_at }}
+                                        <span class="inline-flex items-center gap-1.5">
+                                            <Calendar class="h-3.5 w-3.5 text-slate-400" />
+                                            <span>{{ user.joined_at }}</span>
+                                        </span>
                                     </td>
 
-                                    <td class="px-6 py-4 text-right whitespace-nowrap">
+                                    <td class="whitespace-nowrap px-6 py-4 text-right">
                                         <select
                                             :value="user.role_name"
                                             :disabled="updatingUserId === user.id || user.is_self"
