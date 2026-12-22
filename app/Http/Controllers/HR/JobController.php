@@ -5,6 +5,7 @@ namespace App\Http\Controllers\HR;
 use App\Enums\ApplicationStatus;
 use App\Http\Controllers\Controller;
 use App\Jobs\ProcessCvParsingJob;
+use App\Mail\ApplicationStatusUpdated;
 use App\Models\JobApplication;
 use App\Models\JobListing;
 use App\Models\User;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Enum;
@@ -572,12 +574,39 @@ class JobController extends Controller
         ]);
 
         $application->update(['status' => $validated['status']]);
+        $application->loadMissing(['user:id,name,email', 'jobListing:id,title,department']);
+
+        $email = $application->user?->email;
+        $notifiableStatuses = [
+            ApplicationStatus::SCREENING->value,
+            ApplicationStatus::INTERVIEW->value,
+            ApplicationStatus::HIRED->value,
+            ApplicationStatus::REJECTED->value,
+        ];
+
+        $emailSent = false;
+        if (
+            $email
+            && !str_ends_with($email, '@candidate.local')
+            && in_array($validated['status'], $notifiableStatuses, true)
+        ) {
+            try {
+                Mail::to($email)->send(new ApplicationStatusUpdated($application));
+                $emailSent = true;
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         $message = match ($validated['status']) {
             ApplicationStatus::HIRED->value    => 'Candidate marked as ACCEPTED.',
             ApplicationStatus::REJECTED->value => 'Candidate REJECTED and archived in the Talent Pool.',
             default                            => 'Candidate status updated.',
         };
+
+        if ($emailSent) {
+            $message .= ' Email notifikasi telah dikirim.';
+        }
 
         return back()->with('success', $message);
     }
