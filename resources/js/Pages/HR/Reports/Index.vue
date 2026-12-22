@@ -184,7 +184,7 @@ const handleImportCsv = (event) => {
                         <div class="flex gap-2">
                             <button
                                 @click="applyFilters"
-                                class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-secondary px-4 py-2 text-xs font-bold text-brand-primary transition hover:brightness-105"
+                                class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
                             >
                                 <Filter class="h-3.5 w-3.5" />
                                 <span>Filter</span>

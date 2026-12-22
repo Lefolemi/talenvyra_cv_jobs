@@ -97,7 +97,7 @@ const outcomeSegments = computed(() => {
                         </Link>
                         <button
                             @click="showCreateModal = true"
-                            class="inline-flex items-center gap-1.5 rounded-full bg-brand-secondary px-5 py-2.5 text-xs font-bold text-brand-primary shadow-sm hover:brightness-105 transition"
+                            class="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 transition"
                         >
                             <Plus class="h-4 w-4" />
                             <span>New Job</span>

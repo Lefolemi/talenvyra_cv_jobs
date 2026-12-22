@@ -78,7 +78,7 @@ defineProps({
                             <Link
                                 v-if="canRegister"
                                 :href="route('register')"
-                                class="rounded-full bg-brand-secondary px-5 py-2 text-xs font-bold text-brand-primary shadow-sm transition hover:brightness-105"
+                                class="rounded-full bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
                             >
                                 Create Account
                             </Link>
