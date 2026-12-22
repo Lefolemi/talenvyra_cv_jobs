@@ -42,7 +42,10 @@ class JobController extends Controller
             'rejected'  => JobApplication::where('status', ApplicationStatus::REJECTED->value)->count(),
         ];
 
-        $recentApplicants = JobApplication::with(['user', 'jobListing'])
+        $recentApplicants = JobApplication::with([
+            'user:id,name',
+            'jobListing:id,title',
+        ])
             ->latest()
             ->take(6)
             ->get()
@@ -66,9 +69,10 @@ class JobController extends Controller
         $pendingFilter = fn ($q) => $q->whereHas('parsedCv', fn ($p) => $p->where('parsing_status', 'pending'))
             ->orWhereDoesntHave('parsedCv');
 
-        $tasks = JobListing::withCount([
-            'applications as pending_count' => $pendingFilter,
-        ])
+        $tasks = JobListing::select(['id', 'title', 'department'])
+            ->withCount([
+                'applications as pending_count' => $pendingFilter,
+            ])
             ->whereHas('applications', $pendingFilter)
             ->take(4)
             ->get()
@@ -86,7 +90,8 @@ class JobController extends Controller
             ? round((($pipeline['hired'] + $pipeline['rejected']) / $totalApplicants) * 100)
             : 0;
 
-        $topDepartment = JobListing::withCount('applications')
+        $topDepartment = JobListing::select(['id', 'department'])
+            ->withCount('applications')
             ->orderByDesc('applications_count')
             ->first();
 
@@ -181,20 +186,32 @@ class JobController extends Controller
      */
     public function screening(Request $request)
     {
-        $jobs = JobListing::withCount([
-            'applications',
-            'applications as pending_count' => fn ($q) => $q->whereHas('parsedCv', fn ($p) => $p->where('parsing_status', 'pending'))
-                ->orWhereDoesntHave('parsedCv'),
+        $jobs = JobListing::select([
+            'id', 'title', 'department', 'location', 'min_experience_years',
+            'required_skills', 'description', 'status', 'created_at',
         ])
+            ->withCount([
+                'applications',
+                'applications as pending_count' => fn ($q) => $q->whereHas('parsedCv', fn ($p) => $p->where('parsing_status', 'pending'))
+                    ->orWhereDoesntHave('parsedCv'),
+            ])
             ->latest()
             ->get();
 
         $selectedJobId = $request->query('job_id') ?? $jobs->first()?->id;
-        $selectedJob = $selectedJobId ? JobListing::find($selectedJobId) : null;
+        $selectedJob = $selectedJobId
+            ? JobListing::select([
+                'id', 'title', 'department', 'location', 'description',
+                'requirements', 'required_skills', 'min_experience_years', 'status',
+            ])->find($selectedJobId)
+            : null;
 
         $candidates = [];
         if ($selectedJob) {
-            $candidates = JobApplication::with(['user', 'parsedCv'])
+            $candidates = JobApplication::with([
+                'user:id,name,email',
+                'parsedCv:id,job_application_id,parsing_status,extracted_data',
+            ])
                 ->where('job_listing_id', $selectedJob->id)
                 ->orderByDesc('match_score')
                 ->orderByDesc('created_at')
@@ -229,14 +246,17 @@ class JobController extends Controller
             ->count();
 
         $activeApp = $job->applications()
-            ->with(['user', 'parsedCv'])
+            ->with([
+                'user:id,name',
+                'parsedCv:id,job_application_id,parsing_status',
+            ])
             ->where(function ($q) {
                 $q->whereHas('parsedCv', fn ($p) => $p->where('parsing_status', 'pending'))
                   ->orWhereDoesntHave('parsedCv');
             })
             ->oldest('id')
             ->first()
-            ?? $job->applications()->with(['user', 'parsedCv'])->latest('updated_at')->first();
+            ?? $job->applications()->with(['user:id,name'])->latest('updated_at')->first();
 
         $ext = $activeApp?->resume_path ? pathinfo($activeApp->resume_path, PATHINFO_EXTENSION) : 'pdf';
         $currentFile = $activeApp
@@ -258,7 +278,7 @@ class JobController extends Controller
     }
 
     /**
-     * Saved Talent Pool Vault (HR/TalentPool/Index)
+     * Talent Pool & Accepted Roster (HR/TalentPool/Index)
      */
     public function talentPool()
     {
@@ -266,21 +286,38 @@ class JobController extends Controller
             ->latest()
             ->get(['id', 'title', 'department']);
 
-        $talentPool = JobApplication::with(['user', 'parsedCv', 'jobListing'])
+        $mapProfile = function ($app) {
+            $data = $this->formatApplication($app);
+            $data['previous_job_id']    = $app->job_listing_id;
+            $data['previous_job_title'] = $app->jobListing?->title ?? 'Previous Role';
+            $data['archived_at']        = $app->updated_at?->toDateString();
+            return $data;
+        };
+
+        $accepted = JobApplication::with([
+            'user:id,name,email',
+            'parsedCv:id,job_application_id,parsing_status,extracted_data',
+            'jobListing:id,title',
+        ])
+            ->where('status', ApplicationStatus::HIRED->value)
+            ->orderByDesc('updated_at')
+            ->get()
+            ->map($mapProfile);
+
+        $rejected = JobApplication::with([
+            'user:id,name,email',
+            'parsedCv:id,job_application_id,parsing_status,extracted_data',
+            'jobListing:id,title',
+        ])
             ->where('status', ApplicationStatus::REJECTED->value)
             ->orderByDesc('updated_at')
             ->get()
-            ->map(function ($app) {
-                $data = $this->formatApplication($app);
-                $data['previous_job_id']    = $app->job_listing_id;
-                $data['previous_job_title'] = $app->jobListing?->title ?? 'Previous Role';
-                $data['rejected_at']        = $app->updated_at?->toDateString();
-                return $data;
-            });
+            ->map($mapProfile);
 
         return Inertia::render('HR/TalentPool/Index', [
             'jobs'       => $jobs,
-            'talentPool' => $talentPool,
+            'accepted'   => $accepted,
+            'talentPool' => $rejected,
         ]);
     }
 
