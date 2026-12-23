@@ -1,4 +1,5 @@
 <script setup>
+import { usePage } from '@inertiajs/vue3';
 import { Check, Download, Eye, Users, X } from 'lucide-vue-next';
 import AppButton from '@/Components/AppButton.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -21,6 +22,9 @@ const emit = defineEmits([
     'update-status',
     'inspect',
 ]);
+
+const page = usePage();
+const t = (key) => page.props.translations?.[key] || key;
 </script>
 
 <template>
@@ -32,10 +36,10 @@ const emit = defineEmits([
             <div>
                 <h3 class="inline-flex items-center gap-2 text-base font-bold text-brand-primary">
                     <Users class="h-4 w-4" />
-                    <span>Candidate Rankings</span>
+                    <span>{{ t('Candidate Rankings') }}</span>
                 </h3>
                 <p class="text-xs text-slate-500">
-                    Showing {{ candidates.length }} of {{ totalCount }} profiles ({{ pendingCount }} pending review)
+                    Showing {{ candidates.length }} of {{ totalCount }} profiles ({{ pendingCount }} {{ t('Pending Review').toLowerCase() }})
                 </p>
             </div>
             <SearchFilterBar
@@ -73,7 +77,7 @@ const emit = defineEmits([
                                 class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
                             >
                                 <Download class="h-3.5 w-3.5" />
-                                <span>Download CV</span>
+                                <span>{{ t('Download CV') }}</span>
                             </a>
                         </div>
 
@@ -82,7 +86,7 @@ const emit = defineEmits([
                                 v-if="c.parsing_status === 'pending'"
                                 class="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700"
                             >
-                                Pending
+                                {{ t('Pending') }}
                             </span>
                             <StatusBadge v-else :status="`${c.match_score}%`" />
                         </div>
@@ -92,7 +96,7 @@ const emit = defineEmits([
                     <div class="grid grid-cols-3 gap-3 rounded-2xl bg-slate-50 p-3 text-[11px]">
                         <div>
                             <div class="flex justify-between">
-                                <span class="text-slate-500">Relevance</span>
+                                <span class="text-slate-500">{{ t('Relevance') }}</span>
                                 <b>{{ c.semantic_sim_pct }}%</b>
                             </div>
                             <div class="mt-1 h-1.5 w-full rounded-full bg-slate-200/70">
@@ -104,7 +108,7 @@ const emit = defineEmits([
                         </div>
                         <div>
                             <div class="flex justify-between">
-                                <span class="text-slate-500">Skills</span>
+                                <span class="text-slate-500">{{ t('Skills') }}</span>
                                 <b>{{ c.skill_coverage }}%</b>
                             </div>
                             <div class="mt-1 h-1.5 w-full rounded-full bg-slate-200/70">
@@ -115,7 +119,7 @@ const emit = defineEmits([
                             </div>
                         </div>
                         <div class="flex flex-col items-end justify-center">
-                            <span class="text-slate-500">Experience</span>
+                            <span class="text-slate-500">{{ t('Experience') }}</span>
                             <b class="text-xs text-slate-800">{{ c.experience_years }} yrs</b>
                         </div>
                     </div>
@@ -139,21 +143,9 @@ const emit = defineEmits([
                         </span>
                     </div>
 
-                    <!-- Stage & Actions -->
+                    <!-- Status & Actions -->
                     <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                        <select
-                            :value="c.status"
-                            @change="emit('update-status', c.id, $event.target.value)"
-                            class="w-full rounded-xl border-slate-300 py-1.5 text-xs font-semibold sm:w-44"
-                        >
-                            <option
-                                v-for="st in statuses"
-                                :key="st.value"
-                                :value="st.value"
-                            >
-                                {{ st.label }}
-                            </option>
-                        </select>
+                        <StatusBadge :status="c.status_label || c.status" />
 
                         <div class="flex items-center gap-1.5">
                             <button
@@ -167,7 +159,7 @@ const emit = defineEmits([
                                 class="inline-flex flex-1 items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition sm:flex-none"
                             >
                                 <Check class="h-3.5 w-3.5" />
-                                <span>Accept</span>
+                                <span>{{ t('Accept') }}</span>
                             </button>
                             <button
                                 type="button"
@@ -180,7 +172,7 @@ const emit = defineEmits([
                                 class="inline-flex flex-1 items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition sm:flex-none"
                             >
                                 <X class="h-3.5 w-3.5" />
-                                <span>Reject</span>
+                                <span>{{ t('Reject') }}</span>
                             </button>
                             <AppButton
                                 variant="secondary"
@@ -188,7 +180,7 @@ const emit = defineEmits([
                                 class="inline-flex items-center gap-1"
                             >
                                 <Eye class="h-3.5 w-3.5" />
-                                <span>Details</span>
+                                <span>{{ t('Details') }}</span>
                             </AppButton>
                         </div>
                     </div>
@@ -200,14 +192,14 @@ const emit = defineEmits([
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
                     <thead class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                         <tr>
-                            <th class="px-5 py-3.5 text-left">Rank</th>
-                            <th class="px-5 py-3.5 text-left">Candidate &amp; CV</th>
-                            <th class="px-5 py-3.5 text-center">Match</th>
-                            <th class="px-5 py-3.5 text-left">Score Breakdown</th>
-                            <th class="px-5 py-3.5 text-center">Exp</th>
-                            <th class="px-5 py-3.5 text-left">Skills</th>
-                            <th class="px-5 py-3.5 text-left">Stage</th>
-                            <th class="px-5 py-3.5 text-right">Actions</th>
+                            <th class="px-5 py-3.5 text-left">{{ t('Rank') }}</th>
+                            <th class="px-5 py-3.5 text-left">{{ t('Candidate & CV') }}</th>
+                            <th class="px-5 py-3.5 text-center">{{ t('Match') }}</th>
+                            <th class="px-5 py-3.5 text-left">{{ t('Score Breakdown') }}</th>
+                            <th class="px-5 py-3.5 text-center">{{ t('Exp') }}</th>
+                            <th class="px-5 py-3.5 text-left">{{ t('Skills') }}</th>
+                            <th class="px-5 py-3.5 text-left">{{ t('Status') }}</th>
+                            <th class="px-5 py-3.5 text-right">{{ t('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 bg-white">
@@ -229,7 +221,7 @@ const emit = defineEmits([
                                     class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
                                 >
                                     <Download class="h-3.5 w-3.5" />
-                                    <span>Download CV</span>
+                                    <span>{{ t('Download CV') }}</span>
                                 </a>
                             </td>
                             <td class="px-5 py-4 text-center">
@@ -237,13 +229,13 @@ const emit = defineEmits([
                                     v-if="c.parsing_status === 'pending'"
                                     class="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700"
                                 >
-                                    Pending
+                                    {{ t('Pending') }}
                                 </span>
                                 <StatusBadge v-else :status="`${c.match_score}%`" />
                             </td>
                             <td class="min-w-[160px] space-y-1 px-5 py-4 text-[11px]">
                                 <div class="flex justify-between">
-                                    <span>Relevance</span>
+                                    <span>{{ t('Relevance') }}</span>
                                     <b>{{ c.semantic_sim_pct }}%</b>
                                 </div>
                                 <div class="h-1.5 w-full rounded-full bg-slate-100">
@@ -253,7 +245,7 @@ const emit = defineEmits([
                                     ></div>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span>Skills</span>
+                                    <span>{{ t('Skills') }}</span>
                                     <b>{{ c.skill_coverage }}%</b>
                                 </div>
                                 <div class="h-1.5 w-full rounded-full bg-slate-100">
@@ -268,7 +260,7 @@ const emit = defineEmits([
                             </td>
                             <td class="max-w-xs px-5 py-4">
                                 <div v-if="c.parsing_status === 'pending'" class="text-xs text-slate-400">
-                                    Run screening to extract
+                                    {{ t('Run screening to extract') }}
                                 </div>
                                 <div v-else class="flex flex-wrap gap-1">
                                     <span
@@ -289,19 +281,7 @@ const emit = defineEmits([
                                 </div>
                             </td>
                             <td class="px-5 py-4">
-                                <select
-                                    :value="c.status"
-                                    @change="emit('update-status', c.id, $event.target.value)"
-                                    class="rounded-xl border-slate-300 py-1.5 text-xs font-semibold"
-                                >
-                                    <option
-                                        v-for="st in statuses"
-                                        :key="st.value"
-                                        :value="st.value"
-                                    >
-                                        {{ st.label }}
-                                    </option>
-                                </select>
+                                <StatusBadge :status="c.status_label || c.status" />
                             </td>
                             <td class="whitespace-nowrap px-5 py-4 text-right">
                                 <div class="inline-flex items-center gap-1.5">
@@ -316,7 +296,7 @@ const emit = defineEmits([
                                         class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition"
                                     >
                                         <Check class="h-3.5 w-3.5" />
-                                        <span>Accept</span>
+                                        <span>{{ t('Accept') }}</span>
                                     </button>
                                     <button
                                         type="button"
@@ -329,7 +309,7 @@ const emit = defineEmits([
                                         class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition"
                                     >
                                         <X class="h-3.5 w-3.5" />
-                                        <span>Reject</span>
+                                        <span>{{ t('Reject') }}</span>
                                     </button>
                                     <AppButton
                                         variant="secondary"
@@ -337,7 +317,7 @@ const emit = defineEmits([
                                         class="inline-flex items-center gap-1"
                                     >
                                         <Eye class="h-3.5 w-3.5" />
-                                        <span>Details</span>
+                                        <span>{{ t('Details') }}</span>
                                     </AppButton>
                                 </div>
                             </td>

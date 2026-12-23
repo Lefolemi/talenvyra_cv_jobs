@@ -12,22 +12,19 @@ const props = defineProps({
 const search = ref('');
 const statusFilter = ref('all');
 
-const stages = ['new', 'screening', 'interview', 'hired'];
-
-const stageIndex = (status) => {
+const normalizeStatus = (status) => {
     const val = String(status || '').toLowerCase();
-    if (val === 'rejected') return -1;
-    const idx = stages.indexOf(val);
-    return idx === -1 ? 0 : idx;
+    if (val === 'hired' || val === 'accepted') return 'accepted';
+    if (val === 'rejected') return 'rejected';
+    return 'pending';
 };
 
 const stats = computed(() => {
     const list = props.applications || [];
     return {
         total: list.length,
-        active: list.filter((a) => ['new', 'screening', 'interview'].includes(String(a.status).toLowerCase())).length,
-        interview: list.filter((a) => String(a.status).toLowerCase() === 'interview').length,
-        hired: list.filter((a) => String(a.status).toLowerCase() === 'hired').length,
+        pending: list.filter((a) => normalizeStatus(a.status) === 'pending').length,
+        accepted: list.filter((a) => normalizeStatus(a.status) === 'accepted').length,
     };
 });
 
@@ -43,7 +40,7 @@ const filteredApplications = computed(() => {
             app.location?.toLowerCase().includes(q);
 
         const matchesStatus =
-            st === 'all' || String(app.status).toLowerCase() === st;
+            st === 'all' || normalizeStatus(app.status) === st;
 
         return matchesQuery && matchesStatus;
     });
@@ -61,7 +58,7 @@ const filteredApplications = computed(() => {
                         My Applications
                     </h1>
                     <p class="mt-0.5 text-xs text-slate-500">
-                        Track your submitted CVs and live recruitment stages at PT Talenvyra Sinergi Indonesia.
+                        Track your submitted CVs and screening decisions at PT Talenvyra Sinergi Indonesia.
                     </p>
                 </div>
 
@@ -77,11 +74,10 @@ const filteredApplications = computed(() => {
         <div class="py-8">
             <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
                 <!-- KPI Strip -->
-                <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <StatCard label="Total Applied" :value="stats.total" />
-                    <StatCard label="Active Processes" :value="stats.active" accent="text-brand-primary" />
-                    <StatCard label="Interview Stage" :value="stats.interview" accent="text-indigo-600" />
-                    <StatCard label="Accepted / Hired" :value="stats.hired" accent="text-emerald-600" />
+                    <StatCard label="Under Review" :value="stats.pending" accent="text-brand-primary" />
+                    <StatCard label="Accepted" :value="stats.accepted" accent="text-emerald-600" />
                 </div>
 
                 <!-- Filter Bar -->
@@ -97,11 +93,9 @@ const filteredApplications = computed(() => {
                         <button
                             v-for="tab in [
                                 { key: 'all', label: 'All' },
-                                { key: 'new', label: 'Submitted' },
-                                { key: 'screening', label: 'Screening' },
-                                { key: 'interview', label: 'Interview' },
-                                { key: 'hired', label: 'Hired' },
-                                { key: 'rejected', label: 'Archived' },
+                                { key: 'pending', label: 'Under Review' },
+                                { key: 'accepted', label: 'Accepted' },
+                                { key: 'rejected', label: 'Not Selected' },
                             ]"
                             :key="tab.key"
                             type="button"
@@ -153,7 +147,7 @@ const filteredApplications = computed(() => {
 
                             <div class="text-right">
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                                    Current Stage
+                                    Status
                                 </div>
                                 <div class="mt-1">
                                     <StatusBadge :status="app.status_label" />
@@ -161,37 +155,13 @@ const filteredApplications = computed(() => {
                             </div>
                         </div>
 
-                        <!-- Visual Stage Progress -->
-                        <div v-if="stageIndex(app.status) >= 0" class="mt-5 border-t border-slate-100 pt-4">
-                            <div class="grid grid-cols-4 gap-2">
-                                <div
-                                    v-for="(label, idx) in ['Submitted', 'AI Screening', 'Interview', 'Hired']"
-                                    :key="label"
-                                    class="space-y-1.5"
-                                >
-                                    <div
-                                        :class="
-                                            idx <= stageIndex(app.status)
-                                                ? 'bg-brand-secondary'
-                                                : 'bg-slate-200'
-                                        "
-                                        class="h-1.5 w-full rounded-full transition-colors"
-                                    />
-                                    <div
-                                        :class="
-                                            idx <= stageIndex(app.status)
-                                                ? 'text-brand-primary font-bold'
-                                                : 'text-slate-400 font-medium'
-                                        "
-                                        class="text-[10px] uppercase tracking-wider"
-                                    >
-                                        {{ label }}
-                                    </div>
-                                </div>
-                            </div>
+                        <div v-if="normalizeStatus(app.status) === 'accepted'" class="mt-4 border-t border-slate-100 pt-3">
+                            <p class="text-xs text-emerald-700">
+                                Congratulations! Your CV passed initial screening. Our HR team will contact you via email regarding the next steps.
+                            </p>
                         </div>
 
-                        <div v-else class="mt-5 border-t border-slate-100 pt-4">
+                        <div v-else-if="normalizeStatus(app.status) === 'rejected'" class="mt-4 border-t border-slate-100 pt-3">
                             <p class="text-xs text-slate-500">
                                 This application was not selected for this role, but your profile remains stored in our Talent Pool for future openings.
                             </p>

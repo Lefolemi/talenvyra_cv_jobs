@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onUnmounted } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { Plus, Sparkles } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -19,6 +19,9 @@ const props = defineProps({
     candidates: { type: Array, default: () => [] },
     statuses: { type: Array, default: () => [] },
 });
+
+const page = usePage();
+const t = (key) => page.props.translations?.[key] || key;
 
 const showCreateModal = ref(false);
 const isUploading = ref(false);
@@ -199,17 +202,17 @@ const openInspector = async (candidate) => {
 </script>
 
 <template>
-    <Head title="Candidate Screening & Ranking - TALENVYRA" />
+    <Head :title="t('Candidate Screening & Ranking - TALENVYRA')" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h1 class="text-2xl font-black tracking-tight text-brand-primary">
-                        Candidate Screening &amp; Ranking
+                        {{ t('Candidate Screening & Ranking') }}
                     </h1>
                     <p class="mt-0.5 text-xs text-slate-500">
-                        Review, evaluate, and rank applicants against role requirements.
+                        {{ t('Review, evaluate, and rank applicants against role requirements.') }}
                     </p>
                 </div>
 
@@ -226,7 +229,7 @@ const openInspector = async (candidate) => {
                             {{
                                 isBatchScreening
                                     ? 'Screening...'
-                                    : `Run Screening (${pendingInJob} Pending)`
+                                    : `${t('Open Screening')} (${pendingInJob} ${t('Pending')})`
                             }}
                         </span>
                     </AppButton>
@@ -236,7 +239,7 @@ const openInspector = async (candidate) => {
                         class="inline-flex items-center gap-1.5"
                     >
                         <Plus class="h-4 w-4" />
-                        <span>Create Job Position</span>
+                        <span>{{ t('Create Job Position') }}</span>
                     </AppButton>
                 </div>
             </div>
@@ -259,7 +262,7 @@ const openInspector = async (candidate) => {
                     v-if="selectedJob"
                     class="grid grid-cols-2 gap-4 sm:grid-cols-4"
                 >
-                    <StatCard label="Job Applicants" :value="stats.total" />
+                    <StatCard :label="t('Total Applicants')" :value="stats.total" />
                     <StatCard
                         label="Top Match Score"
                         :value="`${stats.topScore}%`"
@@ -271,7 +274,7 @@ const openInspector = async (candidate) => {
                         accent="text-indigo-600"
                     />
                     <StatCard
-                        label="High-Fit (≥70%)"
+                        :label="t('High-Fit Matches (≥70%)')"
                         :value="stats.qualified"
                     />
                 </div>

@@ -32,6 +32,15 @@ Route::get('/', function () {
     ]);
 });
 
+// Language / Locale Switcher (Public - Guests & Authenticated Users)
+Route::post('/locale/{locale}', function (string $locale) {
+    if (in_array($locale, ['en', 'id'], true)) {
+        session(['locale' => $locale]);
+    }
+
+    return back();
+})->name('locale.switch');
+
 // Shared Authenticated Routes
 Route::middleware(['auth', 'verified'])->group(function () {
 

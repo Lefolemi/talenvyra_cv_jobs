@@ -4,10 +4,19 @@ import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 
 const page = usePage();
 const showingNavigationDropdown = ref(false);
+
+const locale = computed(() => page.props.locale || 'en');
+const translations = computed(() => page.props.translations || {});
+const t = (key, fallback = key) => translations.value[key] ?? fallback;
+
+const switchLocale = (lang) => {
+    if (locale.value === lang) return;
+    router.post(route('locale.switch', lang), {}, { preserveScroll: true });
+};
 
 const user = computed(() => page.props.auth?.user);
 const isHr = computed(() => {
@@ -66,7 +75,7 @@ const homeRoute = computed(() => {
                                     : 'border-b-2 border-transparent text-slate-500 hover:text-brand-primary'"
                                 class="pb-1 text-sm font-semibold transition"
                             >
-                                Dashboard
+                                {{ t('nav.dashboard', 'Dashboard') }}
                             </Link>
                             <Link
                                 :href="route('hr.screening')"
@@ -75,7 +84,7 @@ const homeRoute = computed(() => {
                                     : 'border-b-2 border-transparent text-slate-500 hover:text-brand-primary'"
                                 class="pb-1 text-sm font-semibold transition"
                             >
-                                AI CV Screening
+                                {{ t('nav.screening', 'AI CV Screening') }}
                             </Link>
                             <Link
                                 :href="route('hr.talent-pool')"
@@ -84,7 +93,7 @@ const homeRoute = computed(() => {
                                     : 'border-b-2 border-transparent text-slate-500 hover:text-brand-primary'"
                                 class="pb-1 text-sm font-semibold transition"
                             >
-                                Talent Pool
+                                {{ t('nav.talent_pool', 'Talent Pool') }}
                             </Link>
                             <Link
                                 :href="route('hr.reports')"
@@ -93,7 +102,7 @@ const homeRoute = computed(() => {
                                     : 'border-b-2 border-transparent text-slate-500 hover:text-brand-primary'"
                                 class="pb-1 text-sm font-semibold transition"
                             >
-                                Reports
+                                {{ t('nav.reports', 'Reports') }}
                             </Link>
                             <Link
                                 :href="route('hr.team')"
@@ -102,7 +111,7 @@ const homeRoute = computed(() => {
                                     : 'border-b-2 border-transparent text-slate-500 hover:text-brand-primary'"
                                 class="pb-1 text-sm font-semibold transition"
                             >
-                                Team &amp; Roles
+                                {{ t('nav.team', 'Team & Roles') }}
                             </Link>
                         </template>
 
@@ -115,7 +124,7 @@ const homeRoute = computed(() => {
                                     : 'border-b-2 border-transparent text-slate-500 hover:text-brand-primary'"
                                 class="pb-1 text-sm font-semibold transition"
                             >
-                                Career Portal
+                                {{ t('nav.jobs', 'Career Portal') }}
                             </Link>
                             <Link
                                 :href="applicantApplicationsRoute"
@@ -124,12 +133,32 @@ const homeRoute = computed(() => {
                                     : 'border-b-2 border-transparent text-slate-500 hover:text-brand-primary'"
                                 class="pb-1 text-sm font-semibold transition"
                             >
-                                My Applications
+                                {{ t('nav.applications', 'My Applications') }}
                             </Link>
                         </template>
 
                         <!-- Divider -->
                         <div class="h-5 w-px bg-slate-200" />
+
+                        <!-- Language Selector (EN | ID) -->
+                        <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
+                            <button
+                                type="button"
+                                @click="switchLocale('en')"
+                                :class="locale === 'en' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'"
+                                class="rounded-md px-2 py-1 transition"
+                            >
+                                EN
+                            </button>
+                            <button
+                                type="button"
+                                @click="switchLocale('id')"
+                                :class="locale === 'id' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'"
+                                class="rounded-md px-2 py-1 transition"
+                            >
+                                ID
+                            </button>
+                        </div>
 
                         <!-- User Dropdown -->
                         <Dropdown align="right" width="48">
@@ -151,10 +180,10 @@ const homeRoute = computed(() => {
 
                             <template #content>
                                 <DropdownLink :href="route('profile.edit')">
-                                    Profile Settings
+                                    {{ t('nav.profile', 'Profile Settings') }}
                                 </DropdownLink>
                                 <DropdownLink :href="route('logout')" method="post" as="button">
-                                    Log Out
+                                    {{ t('auth.logout', 'Log Out') }}
                                 </DropdownLink>
                             </template>
                         </Dropdown>
@@ -191,28 +220,51 @@ const homeRoute = computed(() => {
             <div :class="{ block: showingNavigationDropdown, hidden: !showingNavigationDropdown }" class="border-t border-slate-200 bg-white sm:hidden">
                 <div v-if="isHr" class="space-y-1 px-4 pb-3 pt-2">
                     <Link :href="route('hr.dashboard')" class="block rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-primary">
-                        Dashboard
+                        {{ t('nav.dashboard', 'Dashboard') }}
                     </Link>
                     <Link :href="route('hr.screening')" class="block rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-primary">
-                        AI CV Screening
+                        {{ t('nav.screening', 'AI CV Screening') }}
                     </Link>
                     <Link :href="route('hr.talent-pool')" class="block rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-primary">
-                        Talent Pool
+                        {{ t('nav.talent_pool', 'Talent Pool') }}
                     </Link>
                     <Link :href="route('hr.reports')" class="block rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-primary">
-                        Reports
+                        {{ t('nav.reports', 'Reports') }}
                     </Link>
                     <Link :href="route('hr.team')" class="block rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-primary">
-                        Team &amp; Roles
+                        {{ t('nav.team', 'Team & Roles') }}
                     </Link>
                 </div>
                 <div v-else class="space-y-1 px-4 pb-3 pt-2">
                     <Link :href="applicantJobsRoute" class="block rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-primary">
-                        Career Portal
+                        {{ t('nav.jobs', 'Career Portal') }}
                     </Link>
                     <Link :href="applicantApplicationsRoute" class="block rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-primary">
-                        My Applications
+                        {{ t('nav.applications', 'My Applications') }}
                     </Link>
+                </div>
+
+                <!-- Mobile Language Selector -->
+                <div class="flex items-center justify-between border-t border-slate-200 px-4 py-3">
+                    <span class="text-xs font-semibold text-slate-500">{{ t('common.language', 'Language') }}</span>
+                    <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
+                        <button
+                            type="button"
+                            @click="switchLocale('en')"
+                            :class="locale === 'en' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'"
+                            class="rounded-md px-2.5 py-1 transition"
+                        >
+                            EN
+                        </button>
+                        <button
+                            type="button"
+                            @click="switchLocale('id')"
+                            :class="locale === 'id' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'"
+                            class="rounded-md px-2.5 py-1 transition"
+                        >
+                            ID
+                        </button>
+                    </div>
                 </div>
 
                 <div class="border-t border-slate-200 pb-3 pt-3">
@@ -222,10 +274,10 @@ const homeRoute = computed(() => {
                     </div>
                     <div class="mt-3 space-y-1 px-2">
                         <ResponsiveNavLink :href="route('profile.edit')">
-                            Profile Settings
+                            {{ t('nav.profile', 'Profile Settings') }}
                         </ResponsiveNavLink>
                         <ResponsiveNavLink :href="route('logout')" method="post" as="button">
-                            Log Out
+                            {{ t('auth.logout', 'Log Out') }}
                         </ResponsiveNavLink>
                     </div>
                 </div>

@@ -31,8 +31,21 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
+        $locale = session('locale', config('app.locale', 'en'));
+        if (! in_array($locale, ['en', 'id'], true)) {
+            $locale = 'en';
+        }
+        app()->setLocale($locale);
+
+        $translationPath = lang_path("{$locale}.json");
+        $translations = file_exists($translationPath)
+            ? json_decode(file_get_contents($translationPath), true) ?? []
+            : [];
+
         return [
             ...parent::share($request),
+            'locale' => $locale,
+            'translations' => $translations,
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,
